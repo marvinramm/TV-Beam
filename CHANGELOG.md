@@ -4,6 +4,11 @@ All notable changes to TV Beam are documented here. The format is based on [Keep
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-03
+
+### Changed
+- **The Windows app is now a single `.exe`** (`TVBeam-Windows-x.y.z.exe`): download, double-click, done. .NET and FFmpeg are built in, so nothing needs to be installed and there is no ZIP to extract. The licenses of the included software can be opened from the link at the bottom of the window.
+
 ## [1.1.0] - 2026-12-03
 
 ### Added
@@ -44,6 +49,7 @@ First release.
 - English and German, following the system language (per-app language on Android 13+).
 - License: [PolyForm Noncommercial 1.0.0](LICENSE.md). Commercial use requires a prior agreement, see [COMMERCIAL.md](COMMERCIAL.md).
 
-[Unreleased]: ../../compare/v1.1.0...HEAD
+[Unreleased]: ../../compare/v1.1.1...HEAD
+[1.1.1]: ../../compare/v1.1.0...v1.1.1
 [1.1.0]: ../../compare/v1.0.0...v1.1.0
 [1.0.0]: ../../releases/tag/v1.0.0

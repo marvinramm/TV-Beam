@@ -83,7 +83,7 @@ Google TV only accepts screen mirroring from phones through Google Cast, and on 
 |---|---|---|
 | `TVBeam-TV-x.y.z.apk` | your Google TV / Android TV | Android 8 or newer |
 | `TVBeam-Phone-x.y.z.apk` | your phone | Android 10 or newer |
-| `TVBeam-Windows-x.y.z.zip` | your PC (optional) | Windows 10/11, 64-bit |
+| `TVBeam-Windows-x.y.z.exe` | your PC (optional) | Windows 10/11, 64-bit |
 
 The TV app also runs on Android tablets, so a tablet can be a receiver too.
 
@@ -129,12 +129,12 @@ The TV app also runs on Android tablets, so a tablet can be a receiver too.
 
 The Windows app mirrors your PC screen, with sound, to the same TV app.
 
-1. Download `TVBeam-Windows-x.y.z.zip` from [**Releases**](../../releases/latest), extract it anywhere and start **`TV Beam.exe`**.
-   It needs the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0); if it's missing, Windows offers to download it on first start.
+1. Download **`TVBeam-Windows-x.y.z.exe`** from [**Releases**](../../releases/latest) and double-click it. Nothing to install: .NET and FFmpeg are built into the file (hence ~100 MB). The very first start takes a few seconds longer while it unpacks itself.
+   - Windows SmartScreen may warn about an app from an unknown publisher, because the exe isn't code-signed. Click **More info → Run anyway**.
 2. If Windows asks whether TV Beam may use the network, allow **private networks** (needed to find the TV).
 3. Pick the monitor, quality and sound in the settings, then click **Cast** next to your TV (or enter its IP address).
 
-How it works: [FFmpeg](https://ffmpeg.org) (included as `ffmpeg.exe`) captures the screen on the GPU (Desktop Duplication, with GDI as fallback) and encodes H.264 with your graphics card (NVIDIA NVENC, Intel Quick Sync, AMD AMF) or Windows' own Media Foundation encoder, whichever works first. System sound is captured with WASAPI loopback. The app speaks the same protocol as the phone, so the TV doesn't notice a difference.
+How it works: [FFmpeg](https://ffmpeg.org) (built into the exe) captures the screen on the GPU (Desktop Duplication, with GDI as fallback) and encodes H.264 with your graphics card (NVIDIA NVENC, Intel Quick Sync, AMD AMF) or Windows' own Media Foundation encoder, whichever works first. System sound is captured with WASAPI loopback. The app speaks the same protocol as the phone, so the TV doesn't notice a difference.
 
 ## How it works
 
@@ -198,6 +198,9 @@ Same causes as above. A firewall or a VPN on the phone can also block local conn
 - Choose **Smooth** under *Picture quality*.
 - Use 5 GHz Wi-Fi, or connect the TV via Ethernet.
 - Move the phone closer to the router.
+
+**Windows: SmartScreen says "Windows protected your PC"**
+The exe isn't code-signed. Click *More info → Run anyway*. Compare the file with its `.sha256` from the release if you want to be sure it's unmodified.
 
 **Windows: "No H.264 video encoder works on this PC"**
 Update the graphics driver. On Windows *N* editions, install the *Media Feature Pack* (Settings → Apps → Optional features).

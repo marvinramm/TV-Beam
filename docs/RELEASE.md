@@ -1,6 +1,6 @@
 # Creating a release
 
-Releases are built by GitHub Actions (`.github/workflows/release.yml`). Each release contains two APKs, `TVBeam-Phone-x.y.z.apk` and `TVBeam-TV-x.y.z.apk`, plus the Windows app `TVBeam-Windows-x.y.z.zip`.
+Releases are built by GitHub Actions (`.github/workflows/release.yml`). Each release contains two APKs, `TVBeam-Phone-x.y.z.apk` and `TVBeam-TV-x.y.z.apk`, plus the Windows app `TVBeam-Windows-x.y.z.exe`.
 
 ## Steps
 
@@ -17,7 +17,7 @@ Releases are built by GitHub Actions (`.github/workflows/release.yml`). Each rel
      git tag v1.1.0
      git push origin v1.1.0
      ```
-5. After about 6 minutes, the APKs, the Windows ZIP and their SHA-256 checksums appear under **Releases**.
+5. After about 6 minutes, the APKs, the Windows exe and their SHA-256 checksums appear under **Releases**.
 
 If the wire protocol changes incompatibly, bump `Proto.VERSION` in `protocol/` and `Proto.Version` in `windows/src/TvBeam.Core/Protocol.cs`. Old and new apps then refuse each other with a clear error instead of showing garbage.
 
@@ -52,4 +52,6 @@ To sign locally with the same key, set the environment variables `TVBEAM_KEYSTOR
 
 ## Windows app
 
-The Windows app is built on a Windows runner (`windows` job). It downloads the newest stable LGPL FFmpeg build from [BtbN/FFmpeg-Builds](https://github.com/BtbN/FFmpeg-Builds) and puts `ffmpeg.exe` next to `TV Beam.exe` (see `windows/THIRD-PARTY-NOTICES.md`). The app is framework-dependent and needs the .NET 10 Desktop Runtime.
+The Windows app is built on a Windows runner (`windows` job). It downloads the newest stable LGPL FFmpeg build from [BtbN/FFmpeg-Builds](https://github.com/BtbN/FFmpeg-Builds) into `windows/ffmpeg/` and publishes a self-contained single-file exe with the .NET runtime, FFmpeg and the license texts inside (see `windows/THIRD-PARTY-NOTICES.md`). Before uploading, the workflow runs the exe with `--self-test`, which fails unless the built-in FFmpeg is found and an H.264 encoder works.
+
+To build the exe yourself on Windows, put `ffmpeg.exe` into `windows/ffmpeg/` and run `dotnet publish windows/src/TvBeam.Desktop -c Release -r win-x64`.
