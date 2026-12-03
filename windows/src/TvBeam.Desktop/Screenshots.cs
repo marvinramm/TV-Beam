@@ -44,6 +44,7 @@ public static class Screenshots
         {
             WindowStartupLocation = WindowStartupLocation.Manual,
             Left = 40, Top = 40, ShowActivated = false,
+            SizeToContent = SizeToContent.Height, // whole page, no scroll bar
         };
         setup(window);
         window.Show();
@@ -59,8 +60,15 @@ public static class Screenshots
         using (var dc = visual.RenderOpen())
         {
             var bounds = new Rect(0, 0, root.ActualWidth, root.ActualHeight);
-            dc.DrawRectangle(window.Background ?? Brushes.White, null, bounds);
-            dc.DrawRectangle(new VisualBrush(root), null, bounds);
+            // Fluent windows are transparent (Mica), so paint the Mica fallback colour.
+            var background = theme == ThemeMode.Dark ? Color.FromRgb(0x20, 0x20, 0x20) : Color.FromRgb(0xF3, 0xF3, 0xF3);
+            dc.DrawRectangle(new SolidColorBrush(background), null, bounds);
+            // Absolute viewbox: keep the margins (a plain VisualBrush crops to the drawn content).
+            dc.DrawRectangle(new VisualBrush(root)
+            {
+                ViewboxUnits = BrushMappingMode.Absolute, Viewbox = bounds, Stretch = Stretch.None,
+                AlignmentX = AlignmentX.Left, AlignmentY = AlignmentY.Top,
+            }, null, bounds);
         }
         bitmap.Render(visual);
         var encoder = new PngBitmapEncoder();
