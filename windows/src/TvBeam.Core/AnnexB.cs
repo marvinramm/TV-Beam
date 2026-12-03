@@ -7,6 +7,11 @@ public sealed class AccessUnit(List<byte[]> nals)
 
     public IReadOnlyList<byte[]> Nals { get; } = nals;
     public bool IsKeyFrame => Nals.Any(n => NalType(n) == 5);
+
+    /// <summary>Contains at least one slice (NAL types 1-5), i.e. an actual picture.</summary>
+    public bool HasPicture => Nals.Any(IsSlice);
+
+    public static bool IsSlice(byte[] nal) => NalType(nal) is >= 1 and <= 5;
     public byte[]? Sps => Nals.FirstOrDefault(n => NalType(n) == 7);
     public byte[]? Pps => Nals.FirstOrDefault(n => NalType(n) == 8);
 
@@ -30,7 +35,8 @@ public sealed class AccessUnit(List<byte[]> nals)
 /// <summary>
 /// Splits an Annex-B H.264 byte stream into access units. The stream must start every access unit
 /// with an access unit delimiter (FFmpeg: -bsf:v h264_metadata=aud=insert), which is how frame
-/// boundaries are found without parsing slice headers.
+/// boundaries are found without parsing slice headers. Some encoders (Media Foundation) write their
+/// own delimiters as well; a delimiter only starts a new access unit once the current one has a slice.
 /// </summary>
 public static class AnnexBReader
 {
@@ -41,15 +47,23 @@ public static class AnnexBReader
         {
             if (AccessUnit.NalType(nal) == 9)
             {
-                if (current.Count > 0) yield return new AccessUnit(current);
-                current = [nal];
+                if (current.Any(AccessUnit.IsSlice))
+                {
+                    yield return new AccessUnit(current);
+                    current = [nal];
+                }
+                else if (!current.Any(n => AccessUnit.NalType(n) == 9))
+                {
+                    current.Insert(0, nal);
+                }
+                // else: duplicate delimiter (or only SPS/PPS so far): keep collecting
             }
             else
             {
                 current.Add(nal);
             }
         }
-        if (current.Any(n => AccessUnit.NalType(n) != 9)) yield return new AccessUnit(current);
+        if (current.Any(AccessUnit.IsSlice)) yield return new AccessUnit(current);
     }
 
     public static IEnumerable<byte[]> ReadNals(Stream input)

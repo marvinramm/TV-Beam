@@ -27,6 +27,20 @@ public class AnnexBTests
     }
 
     [Fact]
+    public void IgnoresDuplicateDelimitersFromMediaFoundation()
+    {
+        // Media Foundation writes its own AUD, and FFmpeg's h264_metadata adds another one; the
+        // encoder may also send SPS/PPS in a packet of their own.
+        var data = Stream(Aud, Aud, Sps, Pps, Aud, Aud, Idr, Aud, Aud, PSlice, Aud, Aud, PSlice);
+        var units = AnnexBReader.ReadAccessUnits(new MemoryStream(data)).ToList();
+        Assert.Equal(3, units.Count);
+        Assert.True(units[0].IsKeyFrame);
+        Assert.Equal(Sps, units[0].Sps);
+        Assert.Equal(Stream(Sps, Pps, Idr), units[0].ToAnnexB());
+        Assert.All(units, u => Assert.True(u.HasPicture));
+    }
+
+    [Fact]
     public void HandlesThreeByteStartCodesAndTinyReads()
     {
         // 3-byte start codes, delivered one byte at a time.
