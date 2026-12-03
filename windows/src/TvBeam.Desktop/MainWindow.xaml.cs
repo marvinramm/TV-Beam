@@ -3,7 +3,6 @@ using System.Net;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using System.Windows.Media.Animation;
 using TvBeam.Core;
 
 namespace TvBeam.Desktop;
@@ -14,7 +13,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private readonly bool _demo;
     private readonly TvDiscovery? _discovery;
     private readonly string? _ffmpeg;
-    private readonly Task<EncoderProfile?> _encoder;
+    private Task<EncoderProfile?> _encoder;
+    private bool _encoderFromCache;
     private IReadOnlyList<ScreenInfo> _screens = [];
     private CastSession? _session;
     private CastStatus _status = new CastStatus.Idle();
@@ -37,9 +37,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         else
         {
             _ffmpeg = FfmpegPipeline.Locate();
-            _encoder = _ffmpeg == null
-                ? Task.FromResult<EncoderProfile?>(null)
-                : Task.Run(() => FfmpegPipeline.ProbeEncoderAsync(_ffmpeg));
+            _encoder = _ffmpeg == null ? Task.FromResult<EncoderProfile?>(null) : CachedOrProbe(_ffmpeg);
             _discovery = new TvDiscovery();
             _discovery.DevicesChanged += list => Dispatcher.BeginInvoke(() => ShowDevices(list));
             _discovery.Start();
@@ -52,6 +50,43 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         (settings.Quality switch { Quality.Smooth => QualitySmooth, Quality.Sharp => QualitySharp, _ => QualityBalanced }).IsChecked = true;
         ShowDevices([]);
         Render();
+    }
+
+    /// <summary>
+    /// Probing runs FFmpeg once per candidate encoder, so the result is remembered until FFmpeg changes
+    /// (or casting fails with it).
+    /// </summary>
+    private Task<EncoderProfile?> CachedOrProbe(string ffmpeg)
+    {
+        var stamp = FfmpegStamp(ffmpeg);
+        if (stamp != null && stamp == _settings.EncoderStamp && EncoderProfile.ByLabel(_settings.Encoder) is { } cached)
+        {
+            _encoderFromCache = true;
+            return Task.FromResult<EncoderProfile?>(cached);
+        }
+        _encoderFromCache = false;
+        return Task.Run(async () =>
+        {
+            var found = await FfmpegPipeline.ProbeEncoderAsync(ffmpeg);
+            if (found != null)
+                await Dispatcher.InvokeAsync(() =>
+                {
+                    _settings.Encoder = found.Label;
+                    _settings.EncoderStamp = stamp;
+                    _settings.Save();
+                });
+            return found;
+        });
+    }
+
+    private static string? FfmpegStamp(string ffmpeg)
+    {
+        try
+        {
+            var info = new System.IO.FileInfo(ffmpeg);
+            return $"{info.Length}-{info.LastWriteTimeUtc.Ticks}";
+        }
+        catch (Exception) { return null; }
     }
 
     // ---- Bindings for the TV list ----
@@ -112,6 +147,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     public void SetStatus(CastStatus status)
     {
         _status = status;
+        // No discovery traffic while connecting or streaming: the network and CPU belong to the stream.
+        if (_discovery != null) _discovery.Paused = status is CastStatus.Connecting or CastStatus.Live;
         Render();
     }
 
@@ -151,16 +188,9 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private void SetLive(bool live)
     {
         ConnectingBar.Visibility = live ? Visibility.Collapsed : Visibility.Visible;
+        // Deliberately static: an endless animation would redraw the window 60 times a second, and
+        // every redraw is a changed desktop that the capture has to encode and send.
         LiveDot.Visibility = LiveHalo.Visibility = live ? Visibility.Visible : Visibility.Collapsed;
-        if (live && !_demo)
-        {
-            var pulse = new DoubleAnimation(1, 0.25, TimeSpan.FromSeconds(1.1)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever };
-            LiveHalo.BeginAnimation(OpacityProperty, pulse);
-        }
-        else
-        {
-            LiveHalo.BeginAnimation(OpacityProperty, null);
-        }
     }
 
     private string ErrorMessage(CastStatus.Failed f) => f.Error switch
@@ -189,18 +219,39 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         if (_status is not CastStatus.Connecting || _connectingName != target.Name) return; // stopped meanwhile
 
         var screen = _screens.ElementAtOrDefault(ScreenBox.SelectedIndex) ?? Screens.All()[0];
-        var captures = new List<Func<ReceiverHello, Quality, CaptureSource>>();
+        // Fastest first: scaled on the GPU and handed to the encoder without leaving video memory,
+        // then GPU scaling with a copy, then CPU scaling, then GDI. Unsupported ones are skipped, and
+        // the method that worked last time goes first.
+        var captures = new List<(string Label, Func<ReceiverHello, Quality, CaptureSource> Make)>();
         if (screen.DdaOutputIndex is int output)
-            captures.Add((_, _) => new DesktopDuplicationCapture(output, screen.Width, screen.Height));
-        captures.Add((_, _) => new GdiCapture(screen.X, screen.Y, screen.Width, screen.Height));
+            foreach (var path in Enum.GetValues<GpuPath>())
+                captures.Add((new DesktopDuplicationCapture(output, 0, 0, path).Label,
+                    (_, _) => new DesktopDuplicationCapture(output, screen.Width, screen.Height, path)));
+        captures.Add(("GDI", (_, _) => new GdiCapture(screen.X, screen.Y, screen.Width, screen.Height)));
+        var preferred = captures.FindIndex(c => c.Label == _settings.Capture);
+        if (preferred > 0) captures.Insert(0, captures[preferred]);
+        if (preferred > 0) captures.RemoveAt(preferred + 1);
 
-        var session = new CastSession(target, _settings.Quality, _ffmpeg, encoder, captures,
+        var session = new CastSession(target, _settings.Quality, _ffmpeg, encoder, captures.Select(c => c.Make).ToList(),
             _settings.Audio ? () => new LoopbackAudioSource() : null, Environment.MachineName);
         _session = session;
         session.StatusChanged += s => Dispatcher.BeginInvoke(() =>
         {
             if (_session != session) return;
             if (s is CastStatus.Idle or CastStatus.Failed) _session = null;
+            if (s is CastStatus.Live live && live.Capture != _settings.Capture)
+            {
+                _settings.Capture = live.Capture;
+                _settings.Save();
+            }
+            if (s is CastStatus.Failed { Error: CastError.CaptureFailed } && _encoderFromCache)
+            {
+                // The remembered encoder may be gone (new graphics card, driver): probe again next time.
+                _settings.Encoder = null;
+                _settings.Capture = null;
+                _settings.Save();
+                _encoder = CachedOrProbe(_ffmpeg);
+            }
             SetStatus(s);
         });
         await session.StartAsync();

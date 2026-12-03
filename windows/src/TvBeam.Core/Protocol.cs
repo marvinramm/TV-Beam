@@ -27,8 +27,20 @@ public static class Proto
 
 public sealed class ProtocolException(string message) : IOException(message);
 
-public sealed class Packet(byte type, byte flags, long ptsUs, byte[] data, int length)
+/// <summary>
+/// Reused buffers for video frames and audio chunks, so streaming doesn't allocate new memory
+/// (and keeps key frames off the large object heap).
+/// </summary>
+public static class BufferPool
 {
+    public static readonly System.Buffers.ArrayPool<byte> Shared =
+        System.Buffers.ArrayPool<byte>.Create(maxArrayLength: Proto.MaxPayload, maxArraysPerBucket: 32);
+}
+
+public sealed class Packet(byte type, byte flags, long ptsUs, byte[] data, int length, bool pooled = false)
+{
+    private int _released;
+
     public Packet(byte type, byte flags, long ptsUs, byte[] data) : this(type, flags, ptsUs, data, data.Length) { }
 
     public byte Type { get; } = type;
@@ -37,6 +49,12 @@ public sealed class Packet(byte type, byte flags, long ptsUs, byte[] data, int l
     public byte[] Data { get; } = data;
     public int Length { get; } = length;
     public bool IsKeyFrame => (Flags & Proto.FlagKeyFrame) != 0;
+
+    /// <summary>Gives a pooled buffer back once the packet was sent or dropped. Safe to call twice.</summary>
+    public void Release()
+    {
+        if (pooled && Interlocked.Exchange(ref _released, 1) == 0) BufferPool.Shared.Return(Data);
+    }
 }
 
 public sealed record ReceiverHello(

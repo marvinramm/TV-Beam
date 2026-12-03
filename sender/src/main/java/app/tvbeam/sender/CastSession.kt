@@ -146,19 +146,24 @@ class CastSession(
         }
 
         val caps = encoderCaps
+        // Round only as far as the encoder needs (usually to even numbers): rounding to 16 would turn
+        // 1080 into 1072, and the TV would have to stretch the whole picture by a few pixels.
+        val wa = caps?.widthAlignment?.coerceAtLeast(2) ?: 16
+        val ha = caps?.heightAlignment?.coerceAtLeast(2) ?: 16
         repeat(12) {
-            val w = align16(sw * scale)
-            val h = align16(sh * scale)
+            val w = align(sw * scale, wa)
+            val h = align(sh * scale, ha)
             val ok = caps == null ||
                 caps.areSizeAndRateSupported(w, h, FPS.toDouble()) ||
                 caps.isSizeSupported(w, h)
             if (ok) return VideoSize(w, h, metrics.densityDpi)
             scale *= 0.85
         }
-        return VideoSize(align16(sw * scale), align16(sh * scale), metrics.densityDpi)
+        return VideoSize(align(sw * scale, 16), align(sh * scale, 16), metrics.densityDpi)
     }
 
-    private fun align16(v: Double) = max(16, (v.toInt() / 16) * 16)
+    /** Nearest multiple of [step]: 1079.6 → 1080. */
+    private fun align(v: Double, step: Int) = max(16, Math.round(v / step).toInt() * step)
 
     private fun acquireWifiLock() {
         val wifi = context.applicationContext.getSystemService(WifiManager::class.java) ?: return

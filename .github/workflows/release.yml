@@ -93,20 +93,8 @@ jobs:
         env:
           FFMPEG_PATH: ${{ runner.temp }}\ffmpeg-test\ffmpeg.exe
         run: dotnet test -c Release
-      - name: Publish single exe (runtime + FFmpeg inside)
-        run: |
-          New-Item -ItemType Directory -Force windows/ffmpeg/licenses | Out-Null
-          Copy-Item "$env:RUNNER_TEMP\ffmpeg-ship\ffmpeg.exe" windows/ffmpeg/
-          Copy-Item "$env:RUNNER_TEMP\ffmpeg-ship\FFMPEG-*.txt" windows/ffmpeg/licenses/
-          dotnet publish windows/src/TvBeam.Desktop -c Release -r win-x64 -p:Version=$env:VERSION -o "$env:RUNNER_TEMP\pub"
-          New-Item -ItemType Directory out | Out-Null
-          Copy-Item "$env:RUNNER_TEMP\pub\TV Beam.exe" "out\TVBeam-Windows-$env:VERSION.exe"
-          Get-ChildItem out
-      - name: Self-test the exe
-        run: |
-          $p = Start-Process -FilePath "out\TVBeam-Windows-$env:VERSION.exe" -ArgumentList "--self-test" -Wait -PassThru
-          if ($p.ExitCode -ne 0) { throw "Self-test failed with exit code $($p.ExitCode)" }
-          Write-Host "Self-test passed"
+      - name: Build, install, self-test and uninstall the packages
+        run: .github/scripts/build-windows-packages.ps1 -Version $env:VERSION -FfmpegDir "$env:RUNNER_TEMP\ffmpeg-ship" -OutDir out
       - uses: actions/upload-artifact@v4
         with:
           name: windows

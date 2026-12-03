@@ -5,6 +5,7 @@
     <RootNamespace>TvBeam.Core</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="TvBeam.Core.Tests" />
     <PackageReference Include="Zeroconf" Version="3.7.16" />
   </ItemGroup>
 </Project>

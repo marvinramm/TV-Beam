@@ -51,15 +51,35 @@ public class ProtocolTests
     }
 
     [Theory]
-    [InlineData(2560, 1440, Quality.Balanced, 1920, 1072)]  // preset caps the long edge
-    [InlineData(1920, 1080, Quality.Sharp, 1920, 1072)]     // TV panel 1920x1080 caps 1440p
-    [InlineData(3840, 2160, Quality.Smooth, 1280, 720)]
-    [InlineData(1366, 768, Quality.Balanced, 1360, 768)]     // multiples of 16
+    [InlineData(2560, 1440, Quality.Balanced, 1920, 1080)]  // exactly the panel: no second scaling on the TV
+    [InlineData(1920, 1080, Quality.Sharp, 1920, 1080)]     // 1:1
+    [InlineData(1920, 1080, Quality.Balanced, 1920, 1080)]
+    [InlineData(3840, 2160, Quality.Smooth, 1280, 720)]     // the preset caps the size
+    [InlineData(1366, 768, Quality.Balanced, 1920, 1080)]   // scaled up on the PC (Lanczos), not on the TV
+    [InlineData(1366, 768, Quality.Smooth, 1280, 720)]      // ... unless the preset is smaller
+    [InlineData(1600, 900, Quality.Smooth, 1280, 720)]
+    [InlineData(1920, 1200, Quality.Balanced, 1728, 1080)]  // 16:10: full panel height, bars at the sides
+    [InlineData(3440, 1440, Quality.Sharp, 1920, 804)]      // ultrawide: full panel width
+    [InlineData(1280, 1024, Quality.Balanced, 1350, 1080)]  // 5:4
     public void FitsStreamToPresetAndTv(int sw, int sh, Quality q, int w, int h)
     {
         var tv = new ReceiverHello("TV", 1920, 1080, 4096, 2304);
         Assert.Equal((w, h), StreamSizing.Fit(sw, sh, q, tv));
     }
+
+    [Theory]
+    [InlineData(1920, 1080, Quality.Sharp, 1920, 1080)]  // 4K TV out of the preset's reach: 1:1, no upscaling
+    [InlineData(1366, 768, Quality.Balanced, 1366, 768)] // 1:1, the TV scales by itself
+    [InlineData(3840, 2160, Quality.Sharp, 2560, 1440)]
+    public void DoesNotUpscaleToAnIntermediateSize(int sw, int sh, Quality q, int w, int h)
+    {
+        var tv = new ReceiverHello("TV", 3840, 2160, 4096, 2304);
+        Assert.Equal((w, h), StreamSizing.Fit(sw, sh, q, tv));
+    }
+
+    [Fact]
+    public void RespectsTheDecoderLimit() =>
+        Assert.Equal((1280, 720), StreamSizing.Fit(2560, 1440, Quality.Sharp, new ReceiverHello("TV", 1920, 1080, 1280, 720)));
 }
 
 public class UdpDiscoveryTests

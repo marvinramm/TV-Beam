@@ -34,21 +34,44 @@ public interface IAudioSource : IDisposable
 public static class StreamSizing
 {
     /// <summary>
-    /// Scales the screen down so it fits the quality preset, the TV's panel and the TV's decoder.
-    /// Dimensions are multiples of 16, which every hardware encoder accepts.
+    /// Picks the stream resolution. The goal is that the TV shows the picture 1:1, without scaling it
+    /// again: a second scaling step on the TV (simple filter, after the colours were already reduced
+    /// to 4:2:0) is what makes text look soft. So the screen is fitted exactly to the TV's panel
+    /// (keeping the aspect ratio): scaled down, or scaled UP with Lanczos when the screen is smaller
+    /// than the panel, as long as the quality preset allows that size. Dimensions are only rounded
+    /// to even numbers (H.264 crops the rest), never to multiples of 16, which would turn 1080 into
+    /// 1072 and force the TV to stretch the whole picture by a few pixels.
     /// </summary>
     public static (int Width, int Height) Fit(int screenWidth, int screenHeight, Quality quality, ReceiverHello? tv)
     {
         double sw = screenWidth, sh = screenHeight;
-        var scale = Math.Min(1.0, quality.MaxLongEdge() / Math.Max(sw, sh));
+        double maxW = double.MaxValue, maxH = double.MaxValue;
+        var limit = quality.MaxLongEdge() / Math.Max(sw, sh);
+        var scale = Math.Min(1.0, limit);
         if (tv is { DisplayWidth: > 0, DisplayHeight: > 0 })
-            scale = Math.Min(scale, Math.Min(tv.DisplayWidth / sw, tv.DisplayHeight / sh));
+        {
+            var panel = Math.Min(tv.DisplayWidth / sw, tv.DisplayHeight / sh);
+            // Exactly the panel size if the preset allows it; otherwise the preset decides.
+            scale = panel <= limit ? panel : Math.Min(1.0, limit);
+            maxW = tv.DisplayWidth;
+            maxH = tv.DisplayHeight;
+        }
         if (tv is { MaxDecodeWidth: > 0, MaxDecodeHeight: > 0 })
+        {
             scale = Math.Min(scale, Math.Min(tv.MaxDecodeWidth / sw, tv.MaxDecodeHeight / sh));
-        return (Align16(sw * scale), Align16(sh * scale));
+            maxW = Math.Min(maxW, tv.MaxDecodeWidth);
+            maxH = Math.Min(maxH, tv.MaxDecodeHeight);
+        }
+        return (Even(sw * scale, maxW), Even(sh * scale, maxH));
     }
 
-    private static int Align16(double v) => Math.Max(16, (int)v / 16 * 16);
+    /// <summary>Nearest even number (1079.4 → 1080), but never above the limit.</summary>
+    private static int Even(double v, double max)
+    {
+        var even = (int)Math.Round(v / 2, MidpointRounding.AwayFromZero) * 2;
+        if (max < double.MaxValue) even = Math.Min(even, (int)max / 2 * 2);
+        return Math.Max(16, even);
+    }
 }
 
 /// <summary>
@@ -58,7 +81,7 @@ public static class StreamSizing
 public sealed class CastSession : IDisposable
 {
     private const int Fps = 60;
-    private const int FirstFrameTimeoutMs = 10_000;
+    private const int FirstFrameTimeoutMs = 6_000;
     private readonly CastTarget _target;
     private readonly Quality _quality;
     private readonly string _ffmpeg;
@@ -131,6 +154,7 @@ public sealed class CastSession : IDisposable
         {
             if (_cts.IsCancellationRequested) return;
             var capture = makeCapture(hello, _quality);
+            if (!capture.Supports(_encoder)) continue;
             var (w, h) = StreamSizing.Fit(capture.Width, capture.Height, _quality, hello);
             var outcome = await RunVideoAsync(capture, new VideoSettings(w, h, Fps, _quality.Bitrate()), hello, connection);
             if (outcome.Started || _cts.IsCancellationRequested) return; // ran (and ended) or stopped by user
@@ -168,22 +192,22 @@ public sealed class CastSession : IDisposable
         {
             byte[]? lastCsd = null;
             var clock = Stopwatch.StartNew();
-            foreach (var au in AnnexBReader.ReadAccessUnits(process.StandardOutput.BaseStream))
+            foreach (var frame in AnnexBReader.ReadFrames(process.StandardOutput.BaseStream))
             {
-                if (_cts.IsCancellationRequested) break;
-                if (au.Sps is { } sps && au.Pps is { } pps)
+                if (_cts.IsCancellationRequested) { BufferPool.Shared.Return(frame.Buffer); break; }
+                if (frame.Sps is { } sps && frame.Pps is { } pps)
                 {
-                    var csd = AccessUnit.Join([sps, pps]);
+                    var csd = AnnexBReader.JoinConfig(sps, pps);
                     if (lastCsd == null || !csd.AsSpan().SequenceEqual(lastCsd))
                     {
                         lastCsd = csd;
                         connection.SendConfig(new Packet(Proto.VideoConfig, 0, 0, Wire.EncodeVideoConfig(video.Width, video.Height, csd)));
                     }
                 }
-                if (lastCsd == null || !au.HasPicture) continue; // nothing decodable before the first SPS/PPS
-                var frame = au.ToAnnexB();
+                if (lastCsd == null) { BufferPool.Shared.Return(frame.Buffer); continue; } // nothing decodable before the first SPS/PPS
                 connection.SendVideoFrame(new Packet(
-                    Proto.VideoFrame, au.IsKeyFrame ? Proto.FlagKeyFrame : (byte)0, clock.Elapsed.Ticks / 10, frame));
+                    Proto.VideoFrame, frame.IsKeyFrame ? Proto.FlagKeyFrame : (byte)0, clock.Elapsed.Ticks / 10,
+                    frame.Buffer, frame.Length, pooled: true));
                 FramesSent++;
                 if (!started)
                 {
@@ -219,7 +243,7 @@ public sealed class CastSession : IDisposable
                 _audio = audio;
             }
             connection.SendAudio(new Packet(Proto.AudioConfig, 0, 0, Wire.EncodeAudioConfig(audio.SampleRate, audio.Channels)));
-            audio.DataAvailable += (data, length) => connection.SendAudio(new Packet(Proto.AudioData, 0, 0, data, length));
+            audio.DataAvailable += (data, length) => connection.SendAudio(new Packet(Proto.AudioData, 0, 0, data, length, pooled: true));
             audio.Start();
         }
         catch (Exception)

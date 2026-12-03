@@ -83,7 +83,7 @@ Google TV only accepts screen mirroring from phones through Google Cast, and on 
 |---|---|---|
 | `TVBeam-TV-x.y.z.apk` | your Google TV / Android TV | Android 8 or newer |
 | `TVBeam-Phone-x.y.z.apk` | your phone | Android 10 or newer |
-| `TVBeam-Windows-x.y.z.exe` | your PC (optional) | Windows 10/11, 64-bit |
+| `TVBeam-Windows-Setup-x.y.z.exe` | your PC (optional) | Windows 10/11, 64-bit |
 
 The TV app also runs on Android tablets, so a tablet can be a receiver too.
 
@@ -129,12 +129,14 @@ The TV app also runs on Android tablets, so a tablet can be a receiver too.
 
 The Windows app mirrors your PC screen, with sound, to the same TV app.
 
-1. Download **`TVBeam-Windows-x.y.z.exe`** from [**Releases**](../../releases/latest) and double-click it. Nothing to install: .NET and FFmpeg are built into the file (hence ~100 MB). The very first start takes a few seconds longer while it unpacks itself.
-   - Windows SmartScreen may warn about an app from an unknown publisher, because the exe isn't code-signed. Click **More info → Run anyway**.
-2. If Windows asks whether TV Beam may use the network, allow **private networks** (needed to find the TV).
-3. Pick the monitor, quality and sound in the settings, then click **Cast** next to your TV (or enter its IP address).
+1. Download **`TVBeam-Windows-Setup-x.y.z.exe`** from [**Releases**](../../releases/latest), run it and follow the installer. It installs TV Beam to *Program Files* with a Start menu entry and adds a Windows Firewall rule so TVs can answer the search (UDP, from the local network only). Updates install over the old version; uninstall via *Settings → Apps*.
+   - Windows SmartScreen may warn about an app from an unknown publisher, because the installer isn't code-signed. Click **More info → Run anyway**.
+   - Prefer no installation? `TVBeam-Windows-Portable-x.y.z.exe` is the same app in a single file (~100 MB, unpacks itself on first start). Then allow TV Beam for **private networks** when Windows asks.
+2. Start **TV Beam**, pick the monitor, quality and sound in the settings, then click **Cast** next to your TV (or enter its IP address).
 
-How it works: [FFmpeg](https://ffmpeg.org) (built into the exe) captures the screen on the GPU (Desktop Duplication, with GDI as fallback) and encodes H.264 with your graphics card (NVIDIA NVENC, Intel Quick Sync, AMD AMF) or Windows' own Media Foundation encoder, whichever works first. System sound is captured with WASAPI loopback. The app speaks the same protocol as the phone, so the TV doesn't notice a difference.
+How it works: [FFmpeg](https://ffmpeg.org) (included) captures the screen on the GPU (Desktop Duplication), scales it to exactly the TV's resolution there and, with NVIDIA NVENC, AMD AMF or Intel Quick Sync, hands it to the hardware H.264 encoder without copying it through RAM. Fallbacks, tried in that order: GPU scaling with one copy, CPU scaling (Lanczos), GDI capture, and Windows' own Media Foundation encoder. The working combination is remembered. System sound is captured with WASAPI loopback. The app speaks the same protocol as the phone, so the TV doesn't notice a difference.
+
+**Sharpest picture:** TV Beam sends the picture in exactly the TV's resolution (1920×1080 for a Full HD TV) so the TV doesn't scale it again. For text, a desktop resolution that is the TV's resolution or a multiple of it (e.g. 3840×2160 for a 1080p TV) gives the cleanest result; *Smooth* streams 720p on purpose.
 
 ## How it works
 
@@ -189,7 +191,7 @@ TV Beam has **no analytics, no ads and no accounts**. The stream only goes to th
 - Is TV Beam open on the TV, showing *Ready to receive*?
 - Are phone and TV on the **same network**? Guest networks and "AP isolation" / "client isolation" on the router block devices from seeing each other.
 - TV Beam searches via mDNS and UDP. If neither gets through, **scan the QR code** on the TV or enter the IP address shown there.
-- **Windows:** allow TV Beam for *private networks* in the Windows firewall, and make sure the Wi-Fi/Ethernet network is set to *Private*, not *Public*.
+- **Windows:** the installer sets up the firewall rule. With the portable exe, allow TV Beam for *private networks* in the Windows firewall (if you clicked *Cancel* once, Windows blocks it: *Windows Security → Firewall → Allow an app through firewall*). A VPN client on the PC can also hide the local network.
 
 **"… can't be reached"**
 Same causes as above. A firewall or a VPN on the phone can also block local connections. Pause the VPN or allow local network access in it.
@@ -200,7 +202,7 @@ Same causes as above. A firewall or a VPN on the phone can also block local conn
 - Move the phone closer to the router.
 
 **Windows: SmartScreen says "Windows protected your PC"**
-The exe isn't code-signed. Click *More info → Run anyway*. Compare the file with its `.sha256` from the release if you want to be sure it's unmodified.
+The installer isn't code-signed. Click *More info → Run anyway*. Compare the file with its `.sha256` from the release if you want to be sure it's unmodified.
 
 **Windows: "No H.264 video encoder works on this PC"**
 Update the graphics driver. On Windows *N* editions, install the *Media Feature Pack* (Settings → Apps → Optional features).
@@ -282,6 +284,6 @@ Copyright © 2026 marvinramm
 
 ---
 
-The Windows download includes [FFmpeg](https://ffmpeg.org) (LGPL) and uses NAudio and Zeroconf (MIT). See [windows/THIRD-PARTY-NOTICES.md](windows/THIRD-PARTY-NOTICES.md).
+The Windows downloads include [FFmpeg](https://ffmpeg.org) (LGPL) and uses NAudio and Zeroconf (MIT). See [windows/THIRD-PARTY-NOTICES.md](windows/THIRD-PARTY-NOTICES.md).
 
 *TV Beam is an independent project and is not affiliated with or endorsed by Google LLC, Samsung Electronics or Microsoft. "Google TV", "Android TV", "Google Cast", "Samsung" and "Windows" are trademarks of their respective owners.*

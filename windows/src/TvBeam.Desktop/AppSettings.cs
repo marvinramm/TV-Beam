@@ -14,6 +14,13 @@ public sealed class AppSettings
     public string? Screen { get; set; }
     public string? ManualHost { get; set; }
 
+    /// <summary>Encoder found by the last probe, valid while <see cref="EncoderStamp"/> matches FFmpeg.</summary>
+    public string? Encoder { get; set; }
+    public string? EncoderStamp { get; set; }
+
+    /// <summary>Capture method that worked last time; tried first so a failing GPU path costs no time.</summary>
+    public string? Capture { get; set; }
+
     public static AppSettings Load()
     {
         try
