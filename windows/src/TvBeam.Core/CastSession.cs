@@ -180,7 +180,7 @@ public sealed class CastSession : IDisposable
                         connection.SendConfig(new Packet(Proto.VideoConfig, 0, 0, Wire.EncodeVideoConfig(video.Width, video.Height, csd)));
                     }
                 }
-                if (lastCsd == null) continue; // nothing decodable before the first SPS/PPS
+                if (lastCsd == null || !au.HasPicture) continue; // nothing decodable before the first SPS/PPS
                 var frame = au.ToAnnexB();
                 connection.SendVideoFrame(new Packet(
                     Proto.VideoFrame, au.IsKeyFrame ? Proto.FlagKeyFrame : (byte)0, clock.Elapsed.Ticks / 10, frame));
