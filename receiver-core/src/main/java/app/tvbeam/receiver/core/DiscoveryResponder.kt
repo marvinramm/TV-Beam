@@ -1,4 +1,4 @@
-package app.tvbeam.receiver
+package app.tvbeam.receiver.core
 
 import android.util.Log
 import app.tvbeam.protocol.Discovery

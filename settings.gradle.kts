@@ -15,4 +15,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "TVBeam"
-include(":protocol", ":sender", ":receiver")
+include(":protocol", ":receiver-core", ":sender", ":receiver")

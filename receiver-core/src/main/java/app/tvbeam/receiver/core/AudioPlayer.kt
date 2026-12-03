@@ -1,4 +1,4 @@
-package app.tvbeam.receiver
+package app.tvbeam.receiver.core
 
 import android.media.AudioAttributes
 import android.media.AudioFormat
