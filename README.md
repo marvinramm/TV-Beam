@@ -51,7 +51,7 @@
 <table>
   <tr>
     <td align="center" width="50%"><img src="docs/screenshots/windows-idle.png" width="340" alt="TV Beam for Windows: TVs in the network, screen and quality settings"></td>
-    <td align="center" width="50%"><img src="docs/screenshots/windows-live-dark.png" width="340" alt="TV Beam for Windows in dark mode while mirroring"></td>
+    <td align="center" width="50%"><img src="docs/screenshots/windows-live.png" width="340" alt="TV Beam for Windows while mirroring to the living room TV"></td>
   </tr>
   <tr>
     <td align="center" colspan="2"><b>Windows app</b>: mirror your PC to the same TV app</td>
