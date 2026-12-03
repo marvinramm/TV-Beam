@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/TvBeam.Core/TvBeam.Core.csproj" />
+    <Project Path="src/TvBeam.Desktop/TvBeam.Desktop.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/TvBeam.Core.Tests/TvBeam.Core.Tests.csproj" />
+  </Folder>
+</Solution>

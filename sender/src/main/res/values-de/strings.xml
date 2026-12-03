@@ -1,17 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="tagline">Spiegle deinen Bildschirm auf Google TV, direkt im WLAN.</string>
-
     <string name="section_tvs">Fernseher im Netzwerk</string>
     <string name="section_settings">Einstellungen</string>
     <string name="searching">Suche nach Fernsehern…</string>
     <string name="searching_hint">Öffne die App „TV Beam“ auf deinem Google TV. Handy und Fernseher müssen im selben Netzwerk sein.</string>
     <string name="cast">Streamen</string>
-
     <string name="manual_title">TV nicht gefunden? Manuell verbinden</string>
     <string name="manual_hint">Die IP-Adresse steht auf dem Startbildschirm der TV-App.</string>
     <string name="manual_go">Los</string>
-
     <string name="quality">Bildqualität</string>
     <string name="quality_smooth">Flüssig</string>
     <string name="quality_balanced">Ausgewogen</string>
@@ -22,21 +19,24 @@
     <string name="audio_title">Ton übertragen</string>
     <string name="audio_desc">Medien- und Spielsound läuft über den Fernseher</string>
     <string name="drm_hint">Hinweis: Inhalte mit Kopierschutz (z. B. Netflix, Disney+) erscheinen auf dem TV schwarz. Android sperrt sie für jede Bildschirmaufnahme, das betrifft alle Spiegel-Apps.</string>
-
     <string name="connecting_to">Verbinde mit %1$s…</string>
     <string name="live">LIVE</string>
-    <string name="live_details">%1$d × %2$d · 60 fps</string>
     <string name="stop_streaming">Streaming beenden</string>
-    <string name="ok">OK</string>
-
     <string name="error_unreachable">%1$s ist nicht erreichbar. Ist TV Beam auf dem Fernseher geöffnet?</string>
     <string name="error_incompatible">Inkompatible Gegenstelle: %1$s</string>
     <string name="error_generic">Fehler: %1$s</string>
     <string name="error_disconnected">Verbindung zum Fernseher getrennt</string>
     <string name="error_no_projection">Bildschirmfreigabe wurde nicht erteilt</string>
-
     <string name="channel_name">Bildschirmübertragung</string>
     <string name="notification_live">Bildschirm wird auf %1$s gespiegelt</string>
     <string name="notification_connecting">Verbinde mit %1$s…</string>
     <string name="stop">Stoppen</string>
+    <string name="tile_title">Kachel für Schnelleinstellungen</string>
+    <string name="tile_desc">Starte die Übertragung zum zuletzt genutzten TV direkt aus den Schnelleinstellungen.</string>
+    <string name="tile_add">Hinzufügen</string>
+    <string name="tile_connecting">Verbinde…</string>
+    <string name="tile_pick_tv">TV auswählen</string>
+    <string name="scan_qr">QR-Code am Fernseher scannen</string>
+    <string name="qr_invalid">Dieser QR-Code stammt nicht von TV Beam.</string>
+    <string name="qr_unavailable">Der QR-Scanner ist auf diesem Handy nicht verfügbar. Bitte die IP-Adresse eingeben.</string>
 </resources>

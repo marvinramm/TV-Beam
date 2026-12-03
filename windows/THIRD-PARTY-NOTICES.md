@@ -1,0 +1,46 @@
+# Third-party software in TV Beam for Windows
+
+## FFmpeg (`ffmpeg.exe`)
+
+TV Beam runs FFmpeg as a separate program to capture the screen and encode the video.
+The included `ffmpeg.exe` is an unmodified **LGPL** build from
+[BtbN/FFmpeg-Builds](https://github.com/BtbN/FFmpeg-Builds) (the exact build is named in
+`FFMPEG-VERSION.txt`, its license in `FFMPEG-LICENSE.txt`).
+
+FFmpeg is licensed under the GNU Lesser General Public License, version 2.1 or later.
+The source code is available at https://ffmpeg.org/download.html and, for the exact build,
+from the build scripts and tags at https://github.com/BtbN/FFmpeg-Builds.
+You can replace `ffmpeg.exe` with any other FFmpeg build (version 6.1 or newer).
+
+## NAudio
+
+System audio capture uses [NAudio](https://github.com/naudio/NAudio), Copyright 2020 Mark Heath,
+licensed under the MIT License.
+
+## Zeroconf
+
+TV discovery via mDNS uses [Zeroconf](https://github.com/novotnyllc/Zeroconf), Copyright (c) 2016
+Claire Novotny, licensed under the MIT License.
+
+## .NET
+
+Microsoft .NET and WPF are licensed under the MIT License, Copyright (c) .NET Foundation and Contributors.
+
+---
+
+MIT License (NAudio, Zeroconf, .NET):
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and
+associated documentation files (the "Software"), to deal in the Software without restriction,
+including without limitation the rights to use, copy, modify, merge, publish, distribute,
+sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or
+substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT
+NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES
+OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

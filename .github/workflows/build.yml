@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 jobs:
-  build:
+  android:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -17,10 +17,40 @@ jobs:
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
       - name: Build, test & lint
-        run: ./gradlew assembleDebug :protocol:test lintDebug --no-daemon
+        run: ./gradlew assembleDebug :protocol:test :sender:testDebugUnitTest lintDebug --no-daemon
       - uses: actions/upload-artifact@v4
         with:
-          name: TVB-debug-apks
+          name: TVBeam-debug-apks
           path: |
             sender/build/outputs/apk/debug/*.apk
             receiver/build/outputs/apk/debug/*.apk
+
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: windows
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Get FFmpeg for the tests
+        run: ../.github/scripts/get-ffmpeg.ps1 -Flavor gpl -Destination "$env:RUNNER_TEMP\ffmpeg-test"
+      - name: Build
+        run: dotnet build -c Release
+      - name: Test (protocol, end-to-end stream, real desktop capture)
+        env:
+          FFMPEG_PATH: ${{ runner.temp }}\ffmpeg-test\ffmpeg.exe
+        run: dotnet test -c Release --no-build --logger "console;verbosity=normal"
+      - name: Render screenshots
+        run: |
+          $exe = Get-ChildItem src/TvBeam.Desktop/bin/Release -Recurse -Filter "TV Beam.exe" | Select-Object -First 1
+          Start-Process -FilePath $exe.FullName -ArgumentList "--screenshot", "$env:RUNNER_TEMP\shots" -Wait
+          Get-ChildItem "$env:RUNNER_TEMP\shots"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TVBeam-windows-screenshots
+          path: ${{ runner.temp }}/shots/*.png

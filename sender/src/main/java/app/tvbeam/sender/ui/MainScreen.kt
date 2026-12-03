@@ -23,7 +23,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -35,7 +37,10 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
@@ -57,6 +62,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.tvbeam.sender.CastStatus
 import app.tvbeam.sender.CastTarget
 import app.tvbeam.sender.Quality
@@ -69,13 +75,16 @@ fun MainScreen(
     quality: Quality,
     audio: Boolean,
     manualHost: String,
+    showAddTile: Boolean,
     onQualityChange: (Quality) -> Unit,
     onAudioChange: (Boolean) -> Unit,
     onManualHostChange: (String) -> Unit,
     onConnectManual: () -> Unit,
+    onScanQr: () -> Unit,
     onCast: (CastTarget) -> Unit,
     onStop: () -> Unit,
     onDismissError: () -> Unit,
+    onAddTile: () -> Unit,
 ) {
     val busy = status is CastStatus.Live || status is CastStatus.Connecting
     Scaffold { insets ->
@@ -106,10 +115,10 @@ fun MainScreen(
                     DeviceCard(device, enabled = !busy) { onCast(device) }
                 }
             }
-            item { ManualConnectCard(manualHost, enabled = !busy, onManualHostChange, onConnectManual) }
+            item { ManualConnectCard(manualHost, enabled = !busy, onManualHostChange, onConnectManual, onScanQr) }
 
             item { SectionTitle(stringResource(R.string.section_settings)) }
-            item { SettingsCard(quality, audio, enabled = !busy, onQualityChange, onAudioChange) }
+            item { SettingsCard(quality, audio, enabled = !busy, showAddTile, onQualityChange, onAudioChange, onAddTile) }
             item {
                 Text(
                     stringResource(R.string.drm_hint),
@@ -252,7 +261,13 @@ private fun DeviceCard(device: CastTarget, enabled: Boolean, onClick: () -> Unit
 }
 
 @Composable
-private fun ManualConnectCard(host: String, enabled: Boolean, onChange: (String) -> Unit, onConnect: () -> Unit) {
+private fun ManualConnectCard(
+    host: String,
+    enabled: Boolean,
+    onChange: (String) -> Unit,
+    onConnect: () -> Unit,
+    onScanQr: () -> Unit,
+) {
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
         Column(Modifier.fillMaxWidth().padding(16.dp)) {
             Text(stringResource(R.string.manual_title), style = MaterialTheme.typography.titleSmall)
@@ -277,6 +292,12 @@ private fun ManualConnectCard(host: String, enabled: Boolean, onChange: (String)
                 Spacer(Modifier.width(12.dp))
                 FilledTonalButton(onClick = onConnect, enabled = enabled && host.isNotBlank()) { Text(stringResource(R.string.manual_go)) }
             }
+            Spacer(Modifier.size(12.dp))
+            OutlinedButton(onClick = onScanQr, enabled = enabled, modifier = Modifier.fillMaxWidth()) {
+                Icon(painterResource(R.drawable.ic_qr_scan), contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.scan_qr))
+            }
         }
     }
 }
@@ -287,8 +308,10 @@ private fun SettingsCard(
     quality: Quality,
     audio: Boolean,
     enabled: Boolean,
+    showAddTile: Boolean,
     onQualityChange: (Quality) -> Unit,
     onAudioChange: (Boolean) -> Unit,
+    onAddTile: () -> Unit,
 ) {
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
         Column(Modifier.fillMaxWidth().padding(16.dp)) {
@@ -301,7 +324,10 @@ private fun SettingsCard(
                         onClick = { onQualityChange(q) },
                         enabled = enabled,
                         shape = SegmentedButtonDefaults.itemShape(index, Quality.entries.size),
-                    ) { Text(stringResource(q.label)) }
+                        // No check mark: the fill already shows the selection, and the icon would
+                        // squeeze long labels ("Ausgewogen", "Gebalanceerd") out of the segment.
+                        icon = {},
+                    ) { SegmentLabel(stringResource(q.label)) }
                 }
             }
             Spacer(Modifier.size(8.dp))
@@ -322,6 +348,33 @@ private fun SettingsCard(
                 }
                 Switch(checked = audio, onCheckedChange = onAudioChange, enabled = enabled)
             }
+            if (showAddTile) {
+                HorizontalDivider(Modifier.padding(vertical = 16.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.tile_title), style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            stringResource(R.string.tile_desc),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    FilledTonalButton(onClick = onAddTile) { Text(stringResource(R.string.tile_add)) }
+                }
+            }
         }
     }
+}
+
+/** Single-line label that shrinks instead of wrapping when a translation is long. */
+@Composable
+private fun SegmentLabel(text: String) {
+    val style = LocalTextStyle.current
+    BasicText(
+        text = text,
+        style = style.copy(color = LocalContentColor.current),
+        maxLines = 1,
+        autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = style.fontSize, stepSize = 0.5.sp),
+    )
 }

@@ -2,10 +2,10 @@
   <img src="docs/icon.png" width="128" alt="TV Beam icon">
 </p>
 
-<h1 align="center">TVB – TV Beam</h1>
+<h1 align="center">TV Beam</h1>
 
 <p align="center">
-  Android app that <b>mirrors your phone's entire screen, with sound, to Google TV</b><br>
+  <b>Mirrors your phone's or PC's entire screen, with sound, to Google TV</b><br>
   directly over your local network: <b>no Google Home app, no Google account, no cloud</b>.
 </p>
 
@@ -19,9 +19,10 @@
 
 - [Screenshots](#screenshots)
 - [Features](#features)
-- [Why two apps?](#why-two-apps)
+- [Why a TV app?](#why-a-tv-app)
 - [Installation](#installation)
 - [Usage](#usage)
+- [Windows app](#windows-app)
 - [How it works](#how-it-works)
 - [Permissions & privacy](#permissions--privacy)
 - [Limitations](#limitations)
@@ -30,45 +31,59 @@
 - [Development](#development)
 - [License](#license)
 
-> 🌍 The apps are available in **English and German** and follow your device's system language. See [Languages](#languages).
+> 🌍 The apps are available in **English, German, French, Spanish, Italian and Dutch** and follow your system language. See [Languages](#languages).
 
 ## Screenshots
 
 <table>
   <tr>
-    <td align="center" width="25%"><img src="docs/screenshots/home.png" width="200" alt="TV Beam on the phone: two TVs found on the network"></td>
-    <td align="center" width="25%"><img src="docs/screenshots/live.png" width="200" alt="TV Beam in dark mode while mirroring to the living room TV"></td>
-    <td align="center" width="50%"><img src="docs/screenshots/tv.png" width="400" alt="TV Beam start screen on the TV, showing its name and IP address"></td>
+    <td align="center" width="25%"><img src="docs/screenshots/compose/idle-en.png" width="200" alt="TV Beam on the phone: two TVs found on the network"></td>
+    <td align="center" width="25%"><img src="docs/screenshots/compose/live-dark.png" width="200" alt="TV Beam in dark mode while mirroring to the living room TV"></td>
+    <td align="center" width="50%"><img src="docs/screenshots/tv.png" width="400" alt="TV Beam start screen on the TV with name, IP address and QR code"></td>
   </tr>
   <tr>
     <td align="center"><b>Pick a TV</b><br>TVs are found automatically</td>
     <td align="center"><b>Live</b><br>Mirroring at 60 fps</td>
-    <td align="center"><b>On the TV</b><br>Ready to receive, with name and IP</td>
+    <td align="center"><b>On the TV</b><br>Name, IP address and a QR code to connect</td>
   </tr>
 </table>
 
-<sub>Renderings of the app UI. Device names and addresses are examples.</sub>
+<table>
+  <tr>
+    <td align="center" width="50%"><img src="docs/screenshots/windows-idle.png" width="340" alt="TV Beam for Windows: TVs in the network, screen and quality settings"></td>
+    <td align="center" width="50%"><img src="docs/screenshots/windows-live-dark.png" width="340" alt="TV Beam for Windows in dark mode while mirroring"></td>
+  </tr>
+  <tr>
+    <td align="center" colspan="2"><b>Windows app</b>: mirror your PC to the same TV app</td>
+  </tr>
+</table>
+
+<sub>Rendered from the real app UI (phone and Windows); the TV screen is a rendering of its layout. Device names and addresses are examples.</sub>
 
 ## Features
 
 - 📱 **Entire screen**: everything on your phone appears on the TV, including the home screen, apps, games and videos.
+- 💻 **Windows too**: the Windows app mirrors your PC (any monitor) to the same TV app, with sound. See [Windows app](#windows-app).
 - 🔊 **With sound**: media and game audio plays on the TV (Android 10+ playback capture).
 - 📡 **Local only**: phone and TV talk directly over your Wi-Fi. Nothing leaves your network.
 - ⚡ **Low latency**: hardware H.264 encoding at up to 60 fps and hardware decoding in low-latency mode. On a congested Wi-Fi, stale frames are dropped instead of building up delay.
-- 🔍 **Finds your TV automatically** via mDNS. If your router blocks that, connect by IP address.
+- 🔍 **Finds your TV automatically** via mDNS *and* a direct UDP search, so it also works with routers and mesh systems that block multicast.
+- 📷 **QR code fallback**: if the TV still isn't listed, scan the code on the TV screen, or type its IP address.
+- 🟦 **Quick Settings tile**: start and stop mirroring to your last TV right from the notification shade.
 - 🔄 **Rotation & foldables**: portrait shows with side bars, landscape fills the TV. The stream adapts on the fly.
-- 🎚️ **Three quality levels**: Smooth (720p), Balanced (1080p) and Maximum (1440p), capped automatically to what your TV can display and decode.
-- 🪶 **Lightweight**: the TV app is about **50 KB** and uses no libraries. The phone app is about 2 MB.
-- 🎨 **Material You** on the phone: follows your wallpaper colors, light and dark mode.
+- 🎚️ **Three quality levels**: Smooth (720p), Balanced (1080p) and Sharp (1440p), capped automatically to what your TV can display and decode.
+- 🪶 **Lightweight**: the TV app is under **100 KB**. The phone app is about 2 MB.
+- 🎨 **Material You** on the phone and **Fluent** on Windows: light and dark mode, following the system.
 
-## Why two apps?
+## Why a TV app?
 
 Google TV only accepts screen mirroring from phones through Google Cast, and on most phones (including Samsung, whose *Smart View* uses Miracast, which Google TV doesn't support) that requires the Google Home app. TV Beam avoids this entirely with its own small receiver app on the TV:
 
 | App | Install on | Requires |
 |---|---|---|
-| `TVB-Phone-x.y.z.apk` | your phone | Android 10 or newer |
-| `TVB-TV-x.y.z.apk` | your Google TV / Android TV | Android 8 or newer |
+| `TVBeam-TV-x.y.z.apk` | your Google TV / Android TV | Android 8 or newer |
+| `TVBeam-Phone-x.y.z.apk` | your phone | Android 10 or newer |
+| `TVBeam-Windows-x.y.z.zip` | your PC (optional) | Windows 10/11, 64-bit |
 
 The TV app also runs on Android tablets, so a tablet can be a receiver too.
 
@@ -84,7 +99,7 @@ The TV app also runs on Android tablets, so a tablet can be a receiver too.
 4. On the computer:
    ```bash
    adb connect 192.168.x.x
-   adb install TVB-TV-1.0.0.apk
+   adb install TVBeam-TV-1.1.0.apk
    ```
    Confirm the debugging prompt on the TV.
 
@@ -92,20 +107,34 @@ The TV app also runs on Android tablets, so a tablet can be a receiver too.
 
 1. Install **Downloader** (by AFTVnews) from the Play Store on your TV.
 2. Allow it to install apps: *Settings → Apps → Security & restrictions → Unknown sources → Downloader*.
-3. In Downloader, enter the download link of `TVB-TV-x.y.z.apk` from the [latest release](../../releases/latest) and install it.
+3. In Downloader, enter the download link of `TVBeam-TV-x.y.z.apk` from the [latest release](../../releases/latest) and install it.
 
 ### 2. Phone app
 
-1. Download `TVB-Phone-x.y.z.apk` from [**Releases**](../../releases/latest) to your phone.
+1. Download `TVBeam-Phone-x.y.z.apk` from [**Releases**](../../releases/latest) to your phone.
 2. Open it and allow installing from this source when Android asks.
 3. To update, install the new version over the old one. Your settings are kept.
 
 ## Usage
 
-1. Open **TV Beam on the TV**. It shows *Ready to receive*, plus the TV's name and IP address.
+1. Open **TV Beam on the TV**. It shows *Ready to receive*, the TV's name and IP address, and a QR code.
 2. Open **TV Beam on the phone**. The TV appears in the list within a few seconds. Tap it.
+   - Not listed? Tap **Scan QR code on the TV** and point the phone at the TV, or type the IP address shown on the TV. The phone's camera app can also open the QR code directly.
 3. Allow notifications and audio recording (only needed for sound), then choose **Entire screen** and **Start** in Android's dialog.
 4. To stop, use **Stop streaming** in the app, the **Stop** button in the notification, or the red recording indicator in the status bar.
+
+**Quick Settings tile:** On Android 13+ the app offers to add a *TV Beam* tile (or add it yourself by editing the Quick Settings panel). Tapping it mirrors to the TV you used last; tapping it again stops.
+
+## Windows app
+
+The Windows app mirrors your PC screen, with sound, to the same TV app.
+
+1. Download `TVBeam-Windows-x.y.z.zip` from [**Releases**](../../releases/latest), extract it anywhere and start **`TV Beam.exe`**.
+   It needs the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0); if it's missing, Windows offers to download it on first start.
+2. If Windows asks whether TV Beam may use the network, allow **private networks** (needed to find the TV).
+3. Pick the monitor, quality and sound in the settings, then click **Cast** next to your TV (or enter its IP address).
+
+How it works: [FFmpeg](https://ffmpeg.org) (included as `ffmpeg.exe`) captures the screen on the GPU (Desktop Duplication, with GDI as fallback) and encodes H.264 with your graphics card (NVIDIA NVENC, Intel Quick Sync, AMD AMF) or Windows' own Media Foundation encoder, whichever works first. System sound is captured with WASAPI loopback. The app speaks the same protocol as the phone, so the TV doesn't notice a difference.
 
 ## How it works
 
@@ -114,9 +143,10 @@ The TV app also runs on Android tablets, so a tablet can be a receiver too.
  MediaProjection → VirtualDisplay → H.264 encoder (HW) ─┐
  AudioPlaybackCapture → PCM 48 kHz stereo ──────────────┴─ TCP :47800 ─→ H.264 decoder (HW) → screen
                                                                           AudioTrack         → speakers
-                      mDNS "_tvbeam._tcp"  ←  TV announces itself on the network
+                      mDNS "_tvbeam._tcp" + UDP :47801  ←  TV announces itself / answers searches
 ```
 
+- **Discovery** runs two ways at once: mDNS, and a small UDP query sent to the broadcast address and to every address in the phone's /24 subnet, which the TV answers with its name. The second way gets through networks that filter multicast. The QR code on the TV contains `tvbeam://connect?host=…&port=…&name=…`.
 - When connecting, the TV tells the phone its **panel size and decoder limits**. The phone picks a stream resolution that fits both, its quality level and its own hardware encoder.
 - The encoder sends **no B-frames** and repeats the last frame every 100 ms when the screen is static, so the TV never waits. Pings every second let both sides notice a lost connection quickly.
 - If more than ~1.5 MB of video queues up (weak Wi-Fi), the phone **drops the backlog and requests a fresh key frame**. The picture skips briefly instead of falling further and further behind.
@@ -134,6 +164,7 @@ TV Beam has **no analytics, no ads and no accounts**. The stream only goes to th
 | Screen capture (asked each time) | Record the screen to send it to the TV |
 | Record audio | Capture the sound of media and games (*not* the microphone) |
 | Network / Wi-Fi state, multicast | Find TVs on the local network and stream to them |
+| Camera | **Not needed**: the QR scanner runs in Google Play services and only returns the scanned code |
 | Foreground service + notifications | Keep mirroring when you switch apps and show the status |
 | Wake lock | Keep Wi-Fi in low-latency mode while streaming |
 
@@ -141,7 +172,7 @@ TV Beam has **no analytics, no ads and no accounts**. The stream only goes to th
 
 | Permission | Why |
 |---|---|
-| Network / Wi-Fi state, multicast | Announce itself on the local network and receive the stream |
+| Network / Wi-Fi state, multicast | Announce itself on the local network, answer searches and receive the stream |
 | Wake lock | Keep Wi-Fi in low-latency mode while receiving |
 
 ## Limitations
@@ -150,13 +181,15 @@ TV Beam has **no analytics, no ads and no accounts**. The stream only goes to th
 - **Audio** only works for apps that allow capture (most video players, games and browsers). Calls and apps that opt out stay silent. Sound also keeps playing on the phone; turn the phone volume down.
 - The **TV app must be open** when you start mirroring.
 - When the phone's **screen turns off**, the picture freezes.
+- **Windows:** copy-protected video in browsers (Netflix etc.) may also stay black, and the mouse pointer is captured as on screen.
 
 ## Troubleshooting
 
 **The TV doesn't show up in the list**
 - Is TV Beam open on the TV, showing *Ready to receive*?
 - Are phone and TV on the **same network**? Guest networks and "AP isolation" / "client isolation" on the router block devices from seeing each other.
-- Some routers block mDNS. Enter the IP address shown on the TV under **TV not found? Connect manually**.
+- TV Beam searches via mDNS and UDP. If neither gets through, **scan the QR code** on the TV or enter the IP address shown there.
+- **Windows:** allow TV Beam for *private networks* in the Windows firewall, and make sure the Wi-Fi/Ethernet network is set to *Private*, not *Public*.
 
 **"… can't be reached"**
 Same causes as above. A firewall or a VPN on the phone can also block local connections. Pause the VPN or allow local network access in it.
@@ -165,6 +198,9 @@ Same causes as above. A firewall or a VPN on the phone can also block local conn
 - Choose **Smooth** under *Picture quality*.
 - Use 5 GHz Wi-Fi, or connect the TV via Ethernet.
 - Move the phone closer to the router.
+
+**Windows: "No H.264 video encoder works on this PC"**
+Update the graphics driver. On Windows *N* editions, install the *Media Feature Pack* (Settings → Apps → Optional features).
 
 **No sound**
 - Is *Send audio* turned on, and was the audio permission allowed?
@@ -179,10 +215,14 @@ The app on the phone is copy-protected. See [Limitations](#limitations).
 |---|---|
 | 🇬🇧 English | default (also used for all other system languages) |
 | 🇩🇪 German | |
+| 🇫🇷 French | |
+| 🇪🇸 Spanish | |
+| 🇮🇹 Italian | |
+| 🇳🇱 Dutch | |
 
-Both apps automatically use your device's system language. On **Android 13+** you can also pick a different language just for TV Beam: *Settings → Apps → TV Beam → Language*.
+All apps automatically use your system language. On **Android 13+** you can also pick a different language just for TV Beam: *Settings → Apps → TV Beam → Language*.
 
-**Adding a language:** copy `sender/src/main/res/values/strings.xml` and `receiver/src/main/res/values/strings.xml` to `values-<code>/strings.xml` (e.g. `values-fr`), translate the texts (keep placeholders like `%1$s` and `%1$d`), and add the code to `localeFilters` in both `build.gradle.kts` files. Corrections to existing translations are very welcome.
+**Adding a language:** copy `sender/src/main/res/values/strings.xml` and `receiver/src/main/res/values/strings.xml` to `values-<code>/strings.xml` (e.g. `values-fr`), translate the texts (keep placeholders like `%1$s` and `%1$d`), and add the code to `localeFilters` in both `build.gradle.kts` files. The Windows texts are in `windows/src/TvBeam.Core/Strings.cs`. Corrections to existing translations are very welcome.
 
 ## Development
 
@@ -190,10 +230,15 @@ Both apps automatically use your device's system language. On **Android 13+** yo
 ./gradlew assembleDebug          # debug APKs   → sender/build/outputs/apk/debug/, receiver/build/outputs/apk/debug/
 ./gradlew assembleRelease        # release APKs → sender/build/outputs/apk/release/, receiver/build/outputs/apk/release/
 ./gradlew :protocol:test         # unit tests for the wire protocol
+./gradlew :sender:testDebugUnitTest -Pscreenshots   # renders the phone UI in all languages → docs/screenshots/compose/
 ./gradlew lintDebug              # Android Lint
+
+cd windows
+dotnet build                     # Windows app (also builds on Linux/macOS)
+dotnet test                      # protocol, discovery and an end-to-end stream through FFmpeg
 ```
 
-Requirements: JDK 17+, Android SDK with platform 36.
+Requirements: JDK 17+, Android SDK with platform 36; for Windows: .NET 10 SDK, and FFmpeg on the `PATH` (or `FFMPEG_PATH`) for the end-to-end tests.
 
 | Module / file | Purpose |
 |---|---|
@@ -203,15 +248,19 @@ Requirements: JDK 17+, Android SDK with platform 36.
 | `sender/` → `VideoEncoder.kt` | Hardware H.264 encoder |
 | `sender/` → `AudioCapturer.kt` | System audio capture |
 | `sender/` → `StreamConnection.kt` | TCP connection with backpressure and frame dropping |
-| `sender/` → `TvDiscovery.kt` | mDNS discovery of TVs |
+| `sender/` → `TvDiscovery.kt` | TV discovery via mDNS and UDP |
+| `sender/` → `CastTileService.kt` | Quick Settings tile |
 | `sender/` → `ui/MainScreen.kt` | User interface (Jetpack Compose, Material 3) |
 | `receiver/` → `StreamServer.kt` | TCP server on port 47800 |
 | `receiver/` → `VideoDecoder.kt` | Hardware H.264 decoder in low-latency mode |
 | `receiver/` → `AudioPlayer.kt` | PCM playback with a small jitter buffer |
-| `receiver/` → `ReceiverActivity.kt` | TV screen, mDNS announcement |
+| `receiver/` → `ReceiverActivity.kt` | TV screen, mDNS announcement, QR code |
+| `receiver/` → `DiscoveryResponder.kt` | Answers UDP searches |
+| `windows/src/TvBeam.Core/` | Windows: protocol, FFmpeg pipeline, discovery, session (with tests in `windows/tests/`) |
+| `windows/src/TvBeam.Desktop/` | Windows: WPF user interface, monitor list, system sound |
 | `res/values*/strings.xml` | UI texts per language |
 
-GitHub Actions builds and tests every push (artifact **TVB-debug-apks**). Releases are created by the release workflow, see [docs/RELEASE.md](docs/RELEASE.md).
+GitHub Actions builds and tests every push (artifacts **TVBeam-debug-apks** and **TVBeam-windows-screenshots**). Releases are created by the release workflow, see [docs/RELEASE.md](docs/RELEASE.md).
 
 Changes are listed in the [CHANGELOG](CHANGELOG.md).
 
@@ -230,4 +279,6 @@ Copyright © 2026 marvinramm
 
 ---
 
-*TV Beam is an independent project and is not affiliated with or endorsed by Google LLC or Samsung Electronics. "Google TV", "Android TV", "Google Cast" and "Samsung" are trademarks of their respective owners.*
+The Windows download includes [FFmpeg](https://ffmpeg.org) (LGPL) and uses NAudio and Zeroconf (MIT). See [windows/THIRD-PARTY-NOTICES.md](windows/THIRD-PARTY-NOTICES.md).
+
+*TV Beam is an independent project and is not affiliated with or endorsed by Google LLC, Samsung Electronics or Microsoft. "Google TV", "Android TV", "Google Cast", "Samsung" and "Windows" are trademarks of their respective owners.*

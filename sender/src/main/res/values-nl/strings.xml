@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tagline">Spiegel je scherm naar Google TV, rechtstreeks via wifi.</string>
+    <string name="section_tvs">Tv\'s in je netwerk</string>
+    <string name="section_settings">Instellingen</string>
+    <string name="searching">Zoeken naar tv\'s…</string>
+    <string name="searching_hint">Open de app TV Beam op je Google TV. Telefoon en tv moeten op hetzelfde netwerk zitten.</string>
+    <string name="cast">Casten</string>
+    <string name="manual_title">Tv niet gevonden? Handmatig verbinden</string>
+    <string name="manual_hint">Het IP-adres staat op het startscherm van de tv-app.</string>
+    <string name="manual_go">Ga</string>
+    <string name="quality">Beeldkwaliteit</string>
+    <string name="quality_smooth">Vloeiend</string>
+    <string name="quality_balanced">Gebalanceerd</string>
+    <string name="quality_sharp">Maximaal</string>
+    <string name="quality_smooth_desc">Tot 720p · 4 Mbit/s, voor zwakke wifi</string>
+    <string name="quality_balanced_desc">Tot 1080p · 8 Mbit/s, aanbevolen</string>
+    <string name="quality_sharp_desc">Tot 1440p · 16 Mbit/s, voor 5-GHz-wifi</string>
+    <string name="audio_title">Geluid versturen</string>
+    <string name="audio_desc">Geluid van media en games speelt af op de tv</string>
+    <string name="drm_hint">Let op: kopieerbeveiligde content (bijv. Netflix, Disney+) is zwart op de tv. Android blokkeert die bij elke schermopname, dus dit geldt voor alle spiegel-apps.</string>
+    <string name="connecting_to">Verbinden met %1$s…</string>
+    <string name="live">LIVE</string>
+    <string name="stop_streaming">Streamen stoppen</string>
+    <string name="error_unreachable">%1$s is niet bereikbaar. Is TV Beam geopend op de tv?</string>
+    <string name="error_incompatible">Incompatibel apparaat: %1$s</string>
+    <string name="error_generic">Fout: %1$s</string>
+    <string name="error_disconnected">Verbinding met de tv verbroken</string>
+    <string name="error_no_projection">Toestemming voor schermopname is niet gegeven</string>
+    <string name="channel_name">Scherm spiegelen</string>
+    <string name="notification_live">Je scherm wordt gespiegeld naar %1$s</string>
+    <string name="notification_connecting">Verbinden met %1$s…</string>
+    <string name="stop">Stoppen</string>
+    <string name="tile_title">Tegel voor Snelle instellingen</string>
+    <string name="tile_desc">Start het spiegelen naar je laatste tv vanuit Snelle instellingen.</string>
+    <string name="tile_add">Toevoegen</string>
+    <string name="tile_connecting">Verbinden…</string>
+    <string name="tile_pick_tv">Kies een tv</string>
+    <string name="scan_qr">QR-code op de tv scannen</string>
+    <string name="qr_invalid">Deze QR-code is niet van TV Beam.</string>
+    <string name="qr_unavailable">De QR-scanner is niet beschikbaar op deze telefoon. Voer het IP-adres in.</string>
+</resources>

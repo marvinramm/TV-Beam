@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tagline">Duplica lo schermo su Google TV, direttamente tramite Wi-Fi.</string>
+    <string name="section_tvs">TV nella tua rete</string>
+    <string name="section_settings">Impostazioni</string>
+    <string name="searching">Ricerca di TV in corso…</string>
+    <string name="searching_hint">Apri l\'app TV Beam sulla tua Google TV. Telefono e TV devono essere sulla stessa rete.</string>
+    <string name="cast">Trasmetti</string>
+    <string name="manual_title">TV non trovata? Connetti manualmente</string>
+    <string name="manual_hint">L\'indirizzo IP è mostrato nella schermata iniziale dell\'app TV.</string>
+    <string name="manual_go">Vai</string>
+    <string name="quality">Qualità immagine</string>
+    <string name="quality_smooth">Fluida</string>
+    <string name="quality_balanced">Bilanciata</string>
+    <string name="quality_sharp">Massima</string>
+    <string name="quality_smooth_desc">Fino a 720p · 4 Mbit/s, per Wi-Fi debole</string>
+    <string name="quality_balanced_desc">Fino a 1080p · 8 Mbit/s, consigliata</string>
+    <string name="quality_sharp_desc">Fino a 1440p · 16 Mbit/s, per Wi-Fi a 5 GHz</string>
+    <string name="audio_title">Trasmetti audio</string>
+    <string name="audio_desc">L\'audio di video e giochi viene riprodotto sulla TV</string>
+    <string name="drm_hint">Nota: i contenuti protetti da copia (ad es. Netflix, Disney+) appaiono neri sulla TV. Android li blocca per qualsiasi acquisizione dello schermo, quindi riguarda tutte le app di mirroring.</string>
+    <string name="connecting_to">Connessione a %1$s…</string>
+    <string name="live">IN DIRETTA</string>
+    <string name="stop_streaming">Interrompi trasmissione</string>
+    <string name="error_unreachable">%1$s non è raggiungibile. TV Beam è aperta sulla TV?</string>
+    <string name="error_incompatible">Dispositivo incompatibile: %1$s</string>
+    <string name="error_generic">Errore: %1$s</string>
+    <string name="error_disconnected">Connessione alla TV persa</string>
+    <string name="error_no_projection">Autorizzazione all\'acquisizione dello schermo non concessa</string>
+    <string name="channel_name">Mirroring dello schermo</string>
+    <string name="notification_live">Duplicazione dello schermo su %1$s</string>
+    <string name="notification_connecting">Connessione a %1$s…</string>
+    <string name="stop">Interrompi</string>
+    <string name="tile_title">Riquadro Impostazioni rapide</string>
+    <string name="tile_desc">Avvia il mirroring verso l\'ultima TV direttamente dalle Impostazioni rapide.</string>
+    <string name="tile_add">Aggiungi</string>
+    <string name="tile_connecting">Connessione…</string>
+    <string name="tile_pick_tv">Scegli una TV</string>
+    <string name="scan_qr">Scansiona il codice QR sul TV</string>
+    <string name="qr_invalid">Questo codice QR non proviene da TV Beam.</string>
+    <string name="qr_unavailable">Lo scanner QR non è disponibile su questo telefono. Inserisci l’indirizzo IP.</string>
+</resources>
