@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ready">Bereit zum Empfangen</string>
+    <string name="hint">Öffne TV Beam auf deinem Handy und wähle diesen Fernseher aus. Beide Geräte müssen im selben Netzwerk sein.</string>
+    <string name="connected_to">Verbunden mit %1$s</string>
+    <string name="waiting_for_image">Verbunden mit %1$s, warte auf Bild…</string>
+    <string name="no_network">Kein Netzwerk gefunden</string>
+    <string name="server_error">Empfang nicht möglich: %1$s</string>
+</resources>

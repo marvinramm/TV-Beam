@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">TV Beam</string>
+    <string name="ready">Ready to receive</string>
+    <string name="hint">Open TV Beam on your phone and pick this TV. Both devices must be on the same network.</string>
+    <string name="connected_to">Connected to %1$s</string>
+    <string name="waiting_for_image">Connected to %1$s, waiting for picture…</string>
+    <string name="no_network">No network found</string>
+    <string name="server_error">Can\'t receive: %1$s</string>
+</resources>
