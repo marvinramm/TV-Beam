@@ -54,3 +54,19 @@ jobs:
         with:
           name: TVBeam-windows-screenshots
           path: ${{ runner.temp }}/shots/*.png
+      - name: Publish single exe and self-test it
+        run: |
+          ../.github/scripts/get-ffmpeg.ps1 -Flavor lgpl -Destination "$env:RUNNER_TEMP\ffmpeg-ship"
+          New-Item -ItemType Directory -Force ffmpeg/licenses | Out-Null
+          Copy-Item "$env:RUNNER_TEMP\ffmpeg-ship\ffmpeg.exe" ffmpeg/
+          Copy-Item "$env:RUNNER_TEMP\ffmpeg-ship\FFMPEG-*.txt" ffmpeg/licenses/
+          dotnet publish src/TvBeam.Desktop -c Release -r win-x64 -o "$env:RUNNER_TEMP\pub"
+          $exe = Get-Item "$env:RUNNER_TEMP\pub\TV Beam.exe"
+          Write-Host ("Size: {0:N1} MB" -f ($exe.Length / 1MB))
+          $p = Start-Process -FilePath $exe.FullName -ArgumentList "--self-test" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Self-test failed with exit code $($p.ExitCode)" }
+          Write-Host "Self-test passed"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TVBeam-Windows-exe
+          path: ${{ runner.temp }}/pub/TV Beam.exe

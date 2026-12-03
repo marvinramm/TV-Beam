@@ -167,6 +167,12 @@
                     </Grid>
                 </StackPanel>
             </Border>
+
+            <TextBlock Style="{StaticResource Secondary}" Margin="2,16,0,0">
+                <Run x:Name="VersionRun" />
+                <Run Text=" · " />
+                <Hyperlink Click="OnLicenses"><Run x:Name="LicensesRun" /></Hyperlink>
+            </TextBlock>
         </StackPanel>
     </ScrollViewer>
 </Window>

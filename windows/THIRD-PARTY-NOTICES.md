@@ -3,14 +3,16 @@
 ## FFmpeg (`ffmpeg.exe`)
 
 TV Beam runs FFmpeg as a separate program to capture the screen and encode the video.
-The included `ffmpeg.exe` is an unmodified **LGPL** build from
+The `ffmpeg.exe` built into `TVBeam-Windows-x.y.z.exe` is an unmodified **LGPL** build from
 [BtbN/FFmpeg-Builds](https://github.com/BtbN/FFmpeg-Builds) (the exact build is named in
-`FFMPEG-VERSION.txt`, its license in `FFMPEG-LICENSE.txt`).
+`FFMPEG-VERSION.txt`, its license in `FFMPEG-LICENSE.txt`; the *Licenses* link in the app opens
+the folder with these files).
 
 FFmpeg is licensed under the GNU Lesser General Public License, version 2.1 or later.
 The source code is available at https://ffmpeg.org/download.html and, for the exact build,
 from the build scripts and tags at https://github.com/BtbN/FFmpeg-Builds.
-You can replace `ffmpeg.exe` with any other FFmpeg build (version 6.1 or newer).
+You can use any other FFmpeg build (version 6.1 or newer) by setting the environment variable
+`FFMPEG_PATH` to its `ffmpeg.exe`.
 
 ## NAudio
 

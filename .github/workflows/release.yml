@@ -93,19 +93,20 @@ jobs:
         env:
           FFMPEG_PATH: ${{ runner.temp }}\ffmpeg-test\ffmpeg.exe
         run: dotnet test -c Release
-      - name: Publish and zip
+      - name: Publish single exe (runtime + FFmpeg inside)
         run: |
-          $out = "$env:RUNNER_TEMP\TV Beam"
-          dotnet publish windows/src/TvBeam.Desktop -c Release -r win-x64 --self-contained false `
-            -p:PublishSingleFile=true -p:DebugType=none -p:Version=$env:VERSION -o $out
-          Copy-Item "$env:RUNNER_TEMP\ffmpeg-ship\ffmpeg.exe" $out
-          New-Item -ItemType Directory "$out\licenses" | Out-Null
-          Copy-Item LICENSE.md "$out\licenses\TV-Beam-LICENSE.md"
-          Copy-Item windows/THIRD-PARTY-NOTICES.md "$out\licenses\"
-          Copy-Item "$env:RUNNER_TEMP\ffmpeg-ship\FFMPEG-*.txt" "$out\licenses\"
+          New-Item -ItemType Directory -Force windows/ffmpeg/licenses | Out-Null
+          Copy-Item "$env:RUNNER_TEMP\ffmpeg-ship\ffmpeg.exe" windows/ffmpeg/
+          Copy-Item "$env:RUNNER_TEMP\ffmpeg-ship\FFMPEG-*.txt" windows/ffmpeg/licenses/
+          dotnet publish windows/src/TvBeam.Desktop -c Release -r win-x64 -p:Version=$env:VERSION -o "$env:RUNNER_TEMP\pub"
           New-Item -ItemType Directory out | Out-Null
-          Compress-Archive -Path $out -DestinationPath "out\TVBeam-Windows-$env:VERSION.zip"
+          Copy-Item "$env:RUNNER_TEMP\pub\TV Beam.exe" "out\TVBeam-Windows-$env:VERSION.exe"
           Get-ChildItem out
+      - name: Self-test the exe
+        run: |
+          $p = Start-Process -FilePath "out\TVBeam-Windows-$env:VERSION.exe" -ArgumentList "--self-test" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Self-test failed with exit code $($p.ExitCode)" }
+          Write-Host "Self-test passed"
       - uses: actions/upload-artifact@v4
         with:
           name: windows
@@ -125,7 +126,7 @@ jobs:
           merge-multiple: true
       - name: Checksums and release notes
         run: |
-          cd out && for f in *.apk *.zip; do sha256sum "$f" > "$f.sha256"; done && ls -la && cd ..
+          cd out && for f in *.apk *.exe; do sha256sum "$f" > "$f.sha256"; done && ls -la && cd ..
           # Use this version's CHANGELOG section as release notes
           awk -v v="$VERSION" '
             $0 ~ "^## \\[" v "\\]" {found=1; next}
@@ -144,5 +145,5 @@ jobs:
           body_path: release-notes.md
           files: |
             out/*.apk
-            out/*.zip
+            out/*.exe
             out/*.sha256

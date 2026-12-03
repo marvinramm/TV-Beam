@@ -82,6 +82,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         DrmHintText.Text = Strings.Get("DrmHint");
         StopButton.Content = Strings.Get("Stop");
         DismissButton.Content = Strings.Get("Dismiss");
+        VersionRun.Text = Strings.Format("Version", AppVersion);
+        LicensesRun.Text = Strings.Get("Licenses");
     }
 
     private void LoadScreens(IReadOnlyList<ScreenInfo> screens)
@@ -249,6 +251,27 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     }
 
     private void OnDismissError(object sender, RoutedEventArgs e) => SetStatus(new CastStatus.Idle());
+
+    private static string AppVersion =>
+        typeof(MainWindow).Assembly.GetName().Version is { } v ? $"{v.Major}.{v.Minor}.{v.Build}" : "";
+
+    /// <summary>Opens the folder with the licenses of TV Beam and the included FFmpeg.</summary>
+    private void OnLicenses(object sender, RoutedEventArgs e)
+    {
+        var dir = System.IO.Path.Combine(AppContext.BaseDirectory, "licenses");
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe")
+            {
+                ArgumentList = { System.IO.Directory.Exists(dir) ? dir : AppContext.BaseDirectory },
+                UseShellExecute = false,
+            });
+        }
+        catch (Exception)
+        {
+            // No Explorer (e.g. Server Core): nothing to show.
+        }
+    }
 
     // ---- Settings ----
 

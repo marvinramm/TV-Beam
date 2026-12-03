@@ -78,6 +78,8 @@ public static class Strings
         ["ConnectingTo"] = ["Connecting to {0}…", "Verbinde mit {0}…", "Connexion à {0}…", "Conectando con {0}…", "Connessione a {0}…", "Verbinden met {0}…"],
         ["Live"] = ["Live on {0}", "Live auf {0}", "En direct sur {0}", "En directo en {0}", "In diretta su {0}", "Live op {0}"],
         ["Stop"] = ["Stop streaming", "Streaming beenden", "Arrêter la diffusion", "Detener transmisión", "Interrompi trasmissione", "Streamen stoppen"],
+        ["Version"] = ["Version {0}", "Version {0}", "Version {0}", "Versión {0}", "Versione {0}", "Versie {0}"],
+        ["Licenses"] = ["Licenses", "Lizenzen", "Licences", "Licencias", "Licenze", "Licenties"],
         ["Dismiss"] = ["OK", "OK", "OK", "OK", "OK", "OK"],
         ["ErrorUnreachable"] = [
             "{0} is not answering. Is TV Beam open on the TV?",
