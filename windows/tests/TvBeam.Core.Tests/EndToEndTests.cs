@@ -26,12 +26,13 @@ public class EndToEndTests(ITestOutputHelper log)
         var result = await RunSessionAsync(ffmpeg, encoder, [(_, _) => new TestPatternCapture(1280, 720)], TimeSpan.FromSeconds(3));
 
         Assert.IsType<CastStatus.Live>(result.LiveStatus);
-        Assert.Equal((1280, 720), (result.ConfigWidth, result.ConfigHeight));
+        // A 720p picture for a 1080p TV is scaled up on the PC to exactly 1920x1080 (not 1072).
+        Assert.Equal((1920, 1080), (result.ConfigWidth, result.ConfigHeight));
         Assert.True(result.Frames.Count >= 60, $"only {result.Frames.Count} frames in 3 s");
         Assert.True(result.Frames[0].IsKeyFrame, "first frame must be a key frame");
         Assert.True(result.Frames.Count(f => f.IsKeyFrame) >= 2, "expected a key frame every second");
         Assert.True(result.Disconnected, "TV should see the connection close after Stop()");
-        AssertDecodable(ffmpeg, result, 1280, 720);
+        AssertDecodable(ffmpeg, result, 1920, 1080);
     }
 
     /// <summary>Real screen capture. Runs on Windows (GitHub Actions) and is skipped elsewhere.</summary>
@@ -48,7 +49,9 @@ public class EndToEndTests(ITestOutputHelper log)
 
         var result = await RunSessionAsync(ffmpeg, encoder,
         [
-            (_, _) => new DesktopDuplicationCapture(0, w, h),
+            (_, _) => new DesktopDuplicationCapture(0, w, h, GpuPath.ZeroCopy),
+            (_, _) => new DesktopDuplicationCapture(0, w, h, GpuPath.GpuScale),
+            (_, _) => new DesktopDuplicationCapture(0, w, h, GpuPath.CpuScale),
             (_, _) => new GdiCapture(0, 0, w, h),
         ], TimeSpan.FromSeconds(4));
 
@@ -127,7 +130,7 @@ public class EndToEndTests(ITestOutputHelper log)
             RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false,
         };
         foreach (var a in new[] { "-v", "error", "-count_frames", "-select_streams", "v:0",
-                     "-show_entries", "stream=width,height,nb_read_frames", "-of", "csv=p=0", file })
+                     "-show_entries", "stream=width,height,nb_read_frames,color_range,color_space,color_primaries,color_transfer", "-of", "csv=p=0", file })
             info.ArgumentList.Add(a);
         using var probe = Process.Start(info)!;
         var stdout = probe.StandardOutput.ReadToEnd().Trim();
@@ -140,6 +143,8 @@ public class EndToEndTests(ITestOutputHelper log)
         var parts = stdout.Split(',');
         Assert.Equal(width, int.Parse(parts[0]));
         Assert.Equal(height, int.Parse(parts[1]));
-        Assert.Equal(result.Frames.Count, int.Parse(parts[2]));
+        Assert.Equal(result.Frames.Count, int.Parse(parts[^1]));
+        // The colour space is tagged, so the TV does not have to guess it from the resolution.
+        Assert.Equal(["tv", "smpte170m", "bt709", "bt709"], parts[2..^1]);
     }
 }

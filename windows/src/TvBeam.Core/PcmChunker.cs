@@ -9,7 +9,7 @@ public sealed class PcmChunker
     private readonly int _inChannels;
     private readonly bool _float;
     private readonly int _bytesPerSample;
-    private readonly byte[] _chunk;
+    private byte[] _chunk;
     private int _filled;
 
     public PcmChunker(int sampleRate, int inChannels, bool isFloat, int bitsPerSample)
@@ -21,15 +21,19 @@ public sealed class PcmChunker
         _float = isFloat;
         _bytesPerSample = bitsPerSample / 8;
         Channels = Math.Min(inChannels, 2);
-        _chunk = new byte[sampleRate / 100 * Channels * 2];
+        ChunkBytes = sampleRate / 100 * Channels * 2;
+        _chunk = BufferPool.Shared.Rent(ChunkBytes);
     }
 
     public int SampleRate { get; }
     public int Channels { get; }
-    public int ChunkBytes => _chunk.Length;
+    public int ChunkBytes { get; }
 
-    /// <summary>Converts <paramref name="count"/> input bytes and calls <paramref name="emit"/> for every full chunk.</summary>
-    public void Write(ReadOnlySpan<byte> input, Action<byte[]> emit)
+    /// <summary>
+    /// Converts the input and calls <paramref name="emit"/> with every full chunk. The chunk buffer
+    /// comes from <see cref="BufferPool"/> and belongs to the receiver (length = <see cref="ChunkBytes"/>).
+    /// </summary>
+    public void Write(ReadOnlySpan<byte> input, Action<byte[], int> emit)
     {
         var frameBytes = _inChannels * _bytesPerSample;
         for (var frame = 0; frame + frameBytes <= input.Length; frame += frameBytes)
@@ -40,10 +44,12 @@ public sealed class PcmChunker
                 _chunk[_filled++] = (byte)sample;
                 _chunk[_filled++] = (byte)(sample >> 8);
             }
-            if (_filled == _chunk.Length)
+            if (_filled == ChunkBytes)
             {
-                emit(_chunk.ToArray());
+                var full = _chunk;
+                _chunk = BufferPool.Shared.Rent(ChunkBytes);
                 _filled = 0;
+                emit(full, ChunkBytes);
             }
         }
     }

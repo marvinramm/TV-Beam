@@ -18,7 +18,11 @@ public sealed class LoopbackAudioSource : IAudioSource
                       || (f is WaveFormatExtensible ext && ext.SubFormat == FloatSubFormat);
         _chunker = new PcmChunker(f.SampleRate, f.Channels, isFloat, f.BitsPerSample);
         _capture.DataAvailable += (_, e) =>
-            _chunker.Write(e.Buffer.AsSpan(0, e.BytesRecorded), chunk => DataAvailable?.Invoke(chunk, chunk.Length));
+            _chunker.Write(e.Buffer.AsSpan(0, e.BytesRecorded), (chunk, length) =>
+            {
+                if (DataAvailable is { } handler) handler(chunk, length);
+                else BufferPool.Shared.Return(chunk);
+            });
     }
 
     public int SampleRate => _chunker.SampleRate;

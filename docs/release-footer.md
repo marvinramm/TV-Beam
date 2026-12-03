@@ -6,11 +6,12 @@
 |---|---|
 | `TVBeam-Phone-*.apk` | your phone (Android 10+) |
 | `TVBeam-TV-*.apk` | your Google TV / Android TV (Android 8+) |
-| `TVBeam-Windows-*.exe` | your PC (Windows 10/11, 64-bit), optional |
+| `TVBeam-Windows-Setup-*.exe` | your PC (Windows 10/11, 64-bit), optional |
+| `TVBeam-Windows-Portable-*.exe` | the same without installation, optional |
 
 1. **TV:** install `TVBeam-TV-*.apk`, e.g. with `adb install` over Wi-Fi or the *Downloader* app. See the [README](REPO_URL#installation).
 2. **Phone:** download `TVBeam-Phone-*.apk` below, open it and allow installing from this source when Android asks.
-3. **PC (optional):** download `TVBeam-Windows-*.exe` and double-click it. Nothing to install. If SmartScreen warns (the exe isn't code-signed): *More info → Run anyway*.
+3. **PC (optional):** run `TVBeam-Windows-Setup-*.exe` (Start menu entry, firewall rule for the TV search, uninstall via *Settings → Apps*). Or use the portable exe without installing. If SmartScreen warns (not code-signed): *More info → Run anyway*.
 4. If an older version is installed, it will be updated and your settings are kept.
 
 Use the `.sha256` files to verify that the downloads are unmodified.

@@ -4,6 +4,24 @@ All notable changes to TV Beam are documented here. The format is based on [Keep
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-03
+
+### Added
+- **Windows installer** (`TVBeam-Windows-Setup-x.y.z.exe`): installs TV Beam to *Program Files* with a Start menu entry (desktop icon optional), sets up the Windows Firewall rule TVs need to answer the search (UDP, local network only), and can be removed again via *Settings → Apps*. Updates install over the old version and keep your settings. The single-file exe is still available as `TVBeam-Windows-Portable-x.y.z.exe`.
+
+### Fixed
+- **Windows: TVs are found automatically again.** The UDP search listened on a socket that wasn't bound yet, so .NET stopped the receiver right away and only the manual IP address worked. The socket is now bound first, Windows' "port unreachable" errors from other devices no longer interrupt receiving, and the search restarts itself after network changes.
+- **Sharper picture when the screen resolution differs from the TV's.** Stream sizes were rounded to multiples of 16, so 1080 became 1072 (and 1366 became 1360) and the TV had to stretch the whole picture by a few pixels. Now the picture is fitted exactly to the TV's panel (e.g. 2560×1440 → 1920×1080, 1920×1200 → 1728×1080), and screens smaller than the TV are scaled up on the PC with a sharp Lanczos filter instead of by the TV. Applies to the phone app too (rounded only as far as its encoder requires).
+- **Correct colours at every resolution (Windows).** The stream now states its colour space; before, the TV guessed it from the resolution, which shifted colours slightly.
+
+### Changed
+- **Windows app is much lighter on CPU and memory:**
+  - The screen is scaled on the GPU, and with NVIDIA, AMD and Intel graphics the picture goes straight to the hardware encoder without ever being copied through RAM (fallbacks: GPU scaling with one copy, CPU scaling, GDI). The method that worked is remembered for next time.
+  - Video and audio buffers are reused instead of allocated per frame; each frame is copied exactly once on its way to the network.
+  - The encoder test runs only once, not at every start (repeated when FFmpeg or the graphics hardware changes).
+  - The TV search pauses while you are casting, and the window no longer animates while live (each redraw was extra work for capture and encoder).
+  - The installed app is precompiled (ReadyToRun) and starts without unpacking anything.
+
 ## [1.1.1] - 2026-12-03
 
 ### Changed
@@ -49,7 +67,8 @@ First release.
 - English and German, following the system language (per-app language on Android 13+).
 - License: [PolyForm Noncommercial 1.0.0](LICENSE.md). Commercial use requires a prior agreement, see [COMMERCIAL.md](COMMERCIAL.md).
 
-[Unreleased]: ../../compare/v1.1.1...HEAD
+[Unreleased]: ../../compare/v1.2.0...HEAD
+[1.2.0]: ../../compare/v1.1.1...v1.2.0
 [1.1.1]: ../../compare/v1.1.0...v1.1.1
 [1.1.0]: ../../compare/v1.0.0...v1.1.0
 [1.0.0]: ../../releases/tag/v1.0.0

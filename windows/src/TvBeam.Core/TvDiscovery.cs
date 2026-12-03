@@ -12,21 +12,78 @@ namespace TvBeam.Core;
 /// </summary>
 public sealed class TvDiscovery : IDisposable
 {
-    private static readonly TimeSpan UdpExpiry = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan Expiry = TimeSpan.FromSeconds(12);
+    // Windows: an ICMP "port unreachable" from a host without TV Beam would otherwise make the
+    // next receive fail with WSAECONNRESET.
+    private const int SioUdpConnReset = -1744830452;
+
     private readonly CancellationTokenSource _cts = new();
     private readonly object _lock = new();
     private readonly ConcurrentDictionary<string, (CastTarget Target, long Seen)> _udp = new();
+    private readonly int _udpPort;
+    private readonly Func<IEnumerable<IPAddress>> _targets;
+    private readonly bool _useMdns;
+    private readonly TimeSpan _fastInterval, _slowInterval;
     private IReadOnlyList<CastTarget> _mdns = [];
     private IReadOnlyList<CastTarget> _devices = [];
+    private TaskCompletionSource _resumed = CompletedSource();
+    private volatile bool _paused;
+
+    public TvDiscovery() : this(UdpDiscovery.Port, UdpDiscovery.QueryTargets, useMdns: true,
+        TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(4)) { }
+
+    internal TvDiscovery(int udpPort, Func<IEnumerable<IPAddress>> targets, bool useMdns, TimeSpan fastInterval, TimeSpan slowInterval)
+    {
+        _udpPort = udpPort;
+        _targets = targets;
+        _useMdns = useMdns;
+        _fastInterval = fastInterval;
+        _slowInterval = slowInterval;
+    }
 
     public event Action<IReadOnlyList<CastTarget>>? DevicesChanged;
 
     public IReadOnlyList<CastTarget> Devices => _devices;
 
+    /// <summary>
+    /// While paused (e.g. during a cast) no queries are sent, so discovery costs nothing; the list
+    /// is kept. Resuming starts a fresh, fast round.
+    /// </summary>
+    public bool Paused
+    {
+        get => _paused;
+        set
+        {
+            lock (_lock)
+            {
+                if (_paused == value) return;
+                _paused = value;
+                if (value) _resumed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                else _resumed.TrySetResult();
+            }
+        }
+    }
+
     public void Start()
     {
-        _ = Task.Run(MdnsLoopAsync);
+        if (_useMdns) _ = Task.Run(MdnsLoopAsync);
         _ = Task.Run(UdpLoopAsync);
+    }
+
+    private static TaskCompletionSource CompletedSource()
+    {
+        var tcs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        tcs.SetResult();
+        return tcs;
+    }
+
+    private async Task<bool> WaitWhilePausedAsync()
+    {
+        Task resumed;
+        lock (_lock) resumed = _resumed.Task;
+        if (resumed.IsCompleted) return false;
+        await resumed.WaitAsync(_cts.Token);
+        return true;
     }
 
     private void Publish()
@@ -34,17 +91,21 @@ public sealed class TvDiscovery : IDisposable
         List<CastTarget> merged;
         lock (_lock)
         {
-            var limit = Stopwatch.GetTimestamp() - (long)(UdpExpiry.TotalSeconds * Stopwatch.Frequency);
-            foreach (var (host, entry) in _udp)
-                if (entry.Seen < limit) _udp.TryRemove(host, out _);
+            if (!_paused)
+            {
+                var limit = Stopwatch.GetTimestamp() - (long)(Expiry.TotalSeconds * Stopwatch.Frequency);
+                foreach (var (host, entry) in _udp)
+                    if (entry.Seen < limit) _udp.TryRemove(host, out _);
+            }
             merged = _mdns.Concat(_udp.Values.Select(v => v.Target))
-                .DistinctBy(t => (t.Host, t.Port))
+                .DistinctBy(t => t.Host)
                 .OrderBy(t => t.Name, StringComparer.CurrentCultureIgnoreCase)
+                .ThenBy(t => t.Host, StringComparer.Ordinal)
                 .ToList();
             if (merged.SequenceEqual(_devices)) return;
             _devices = merged;
         }
-        DevicesChanged?.Invoke(merged);
+        try { DevicesChanged?.Invoke(merged); } catch { /* a faulty listener must not stop discovery */ }
     }
 
     private async Task MdnsLoopAsync()
@@ -53,6 +114,7 @@ public sealed class TvDiscovery : IDisposable
         {
             try
             {
+                await WaitWhilePausedAsync();
                 var hosts = await ZeroconfResolver.ResolveAsync(
                     Proto.ServiceType, scanTime: TimeSpan.FromSeconds(2), cancellationToken: _cts.Token);
                 var found = new List<CastTarget>();
@@ -72,51 +134,110 @@ public sealed class TvDiscovery : IDisposable
                 }
                 lock (_lock) _mdns = found;
                 Publish();
+                await Task.Delay(TimeSpan.FromSeconds(5), _cts.Token);
             }
-            catch (OperationCanceledException)
+            catch (OperationCanceledException) when (_cts.IsCancellationRequested)
             {
                 return;
             }
             catch (Exception)
             {
-                // Network changes, no interfaces etc.: just try again.
+                // Network changes, no interfaces, port 5353 in use etc.: try again a bit later.
+                try { await Task.Delay(TimeSpan.FromSeconds(5), _cts.Token); } catch (OperationCanceledException) { return; }
             }
-            try { await Task.Delay(TimeSpan.FromSeconds(3), _cts.Token); } catch (OperationCanceledException) { return; }
         }
     }
 
     private async Task UdpLoopAsync()
     {
-        using var udp = new UdpClient(AddressFamily.InterNetwork) { EnableBroadcast = true };
-        var query = UdpDiscovery.BuildQuery();
-        _ = Task.Run(async () =>
+        while (!_cts.IsCancellationRequested)
         {
-            while (!_cts.IsCancellationRequested)
+            try
             {
-                UdpReceiveResult result;
-                try { result = await udp.ReceiveAsync(_cts.Token); }
-                catch (OperationCanceledException) { return; }
-                catch (Exception e) when (e is SocketException or ObjectDisposedException) { continue; }
-                if (UdpDiscovery.ParseAnswer(result.Buffer) is not { } answer) continue;
-                var host = result.RemoteEndPoint.Address.ToString();
-                var name = string.IsNullOrWhiteSpace(answer.Name) ? host : answer.Name;
-                _udp[host] = (new CastTarget(name, host, answer.Port), Stopwatch.GetTimestamp());
-                Publish();
+                await RunUdpAsync();
             }
-        });
-        for (var round = 0; !_cts.IsCancellationRequested; round++)
-        {
-            foreach (var target in UdpDiscovery.QueryTargets())
+            catch (OperationCanceledException) when (_cts.IsCancellationRequested)
             {
-                try { await udp.SendAsync(query, new IPEndPoint(target, UdpDiscovery.Port), _cts.Token); }
-                catch (OperationCanceledException) { return; }
-                catch (SocketException) { /* unreachable network etc. */ }
+                return;
             }
-            Publish(); // expire TVs that stopped answering
-            try { await Task.Delay(TimeSpan.FromSeconds(round < 3 ? 1 : 3), _cts.Token); }
-            catch (OperationCanceledException) { return; }
+            catch (Exception)
+            {
+                // Socket could not be created (no network yet, adapter reset …): start over.
+                try { await Task.Delay(TimeSpan.FromSeconds(3), _cts.Token); } catch (OperationCanceledException) { return; }
+            }
         }
     }
 
-    public void Dispose() => _cts.Cancel();
+    private async Task RunUdpAsync()
+    {
+        using var socket = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp) { EnableBroadcast = true };
+        if (OperatingSystem.IsWindows())
+            socket.IOControl(SioUdpConnReset, [0, 0, 0, 0], null);
+        // Bind before receiving: an unbound socket cannot receive (.NET throws InvalidOperationException).
+        socket.Bind(new IPEndPoint(IPAddress.Any, 0));
+
+        using var socketFailed = CancellationTokenSource.CreateLinkedTokenSource(_cts.Token);
+        var receive = Task.Run(() => ReceiveLoopAsync(socket, socketFailed));
+        var query = UdpDiscovery.BuildQuery();
+        try
+        {
+            var round = 0;
+            while (!socketFailed.IsCancellationRequested)
+            {
+                if (await WaitWhilePausedAsync()) round = 0; // resumed: search quickly again
+                foreach (var target in _targets())
+                {
+                    try { await socket.SendToAsync(query, SocketFlags.None, new IPEndPoint(target, _udpPort), socketFailed.Token); }
+                    catch (SocketException) { /* network unreachable, no route etc. */ }
+                }
+                Publish(); // expire TVs that stopped answering
+                await Task.Delay(round++ < 3 ? _fastInterval : _slowInterval, socketFailed.Token);
+            }
+        }
+        catch (OperationCanceledException) when (socketFailed.IsCancellationRequested) { }
+        finally
+        {
+            socketFailed.Cancel();
+            await receive;
+        }
+        _cts.Token.ThrowIfCancellationRequested();
+        throw new SocketException((int)SocketError.NotSocket); // receiving failed for good: recreate the socket
+    }
+
+    private async Task ReceiveLoopAsync(Socket socket, CancellationTokenSource failed)
+    {
+        var buffer = new byte[512];
+        EndPoint any = new IPEndPoint(IPAddress.Any, 0);
+        var errors = 0;
+        while (!failed.IsCancellationRequested)
+        {
+            SocketReceiveFromResult result;
+            try
+            {
+                result = await socket.ReceiveFromAsync(buffer, SocketFlags.None, any, failed.Token);
+                errors = 0;
+            }
+            catch (OperationCanceledException) { return; }
+            catch (SocketException e) when (e.SocketErrorCode is SocketError.ConnectionReset or SocketError.MessageSize && ++errors < 100)
+            {
+                continue; // a stray ICMP error or an oversized datagram: not fatal
+            }
+            catch (Exception)
+            {
+                failed.Cancel(); // anything else: let the sender loop recreate the socket
+                return;
+            }
+            if (UdpDiscovery.ParseAnswer(buffer[..result.ReceivedBytes]) is not { } answer) continue;
+            var host = ((IPEndPoint)result.RemoteEndPoint).Address.ToString();
+            var name = string.IsNullOrWhiteSpace(answer.Name) ? host : answer.Name;
+            _udp[host] = (new CastTarget(name, host, answer.Port), Stopwatch.GetTimestamp());
+            Publish();
+        }
+    }
+
+    public void Dispose()
+    {
+        _cts.Cancel();
+        lock (_lock) _resumed.TrySetResult();
+    }
 }

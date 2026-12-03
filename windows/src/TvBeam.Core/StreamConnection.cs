@@ -71,10 +71,10 @@ public sealed class StreamConnection : IDisposable
     {
         lock (_queue)
         {
-            if (_closed != 0) return;
+            if (_closed != 0) { packet.Release(); return; }
             if (_dropUntilKeyFrame)
             {
-                if (!packet.IsKeyFrame) { FramesDropped++; return; }
+                if (!packet.IsKeyFrame) { FramesDropped++; packet.Release(); return; }
                 _dropUntilKeyFrame = false;
             }
             if (_queuedVideoBytes > MaxQueuedVideoBytes)
@@ -85,6 +85,7 @@ public sealed class StreamConnection : IDisposable
                     if (node.Value.Type == Proto.VideoFrame)
                     {
                         _queuedVideoBytes -= node.Value.Length;
+                        node.Value.Release();
                         _queue.Remove(node);
                         FramesDropped++;
                     }
@@ -94,6 +95,7 @@ public sealed class StreamConnection : IDisposable
                 {
                     _dropUntilKeyFrame = true;
                     FramesDropped++;
+                    packet.Release();
                     return;
                 }
             }
@@ -107,10 +109,10 @@ public sealed class StreamConnection : IDisposable
     {
         lock (_queue)
         {
-            if (_closed != 0) return;
+            if (_closed != 0) { packet.Release(); return; }
             if (packet.Type == Proto.AudioData)
             {
-                if (_queuedAudioPackets > MaxQueuedAudioPackets) return;
+                if (_queuedAudioPackets > MaxQueuedAudioPackets) { packet.Release(); return; }
                 _queuedAudioPackets++;
             }
             _queue.AddLast(packet);
@@ -122,7 +124,7 @@ public sealed class StreamConnection : IDisposable
     {
         lock (_queue)
         {
-            if (_closed != 0) return;
+            if (_closed != 0) { packet.Release(); return; }
             _queue.AddLast(packet);
             Monitor.Pulse(_queue);
         }
@@ -153,7 +155,14 @@ public sealed class StreamConnection : IDisposable
                     }
                     more = _queue.Count > 0;
                 }
-                Wire.WritePacket(_output!, packet);
+                try
+                {
+                    Wire.WritePacket(_output!, packet);
+                }
+                finally
+                {
+                    packet.Release();
+                }
                 if (!more) _output!.Flush();
             }
         }
@@ -189,6 +198,7 @@ public sealed class StreamConnection : IDisposable
     {
         lock (_queue)
         {
+            foreach (var p in _queue) p.Release();
             _queue.Clear();
             Monitor.PulseAll(_queue);
         }

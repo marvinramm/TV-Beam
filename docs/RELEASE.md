@@ -1,6 +1,6 @@
 # Creating a release
 
-Releases are built by GitHub Actions (`.github/workflows/release.yml`). Each release contains two APKs, `TVBeam-Phone-x.y.z.apk` and `TVBeam-TV-x.y.z.apk`, plus the Windows app `TVBeam-Windows-x.y.z.exe`.
+Releases are built by GitHub Actions (`.github/workflows/release.yml`). Each release contains two APKs, `TVBeam-Phone-x.y.z.apk` and `TVBeam-TV-x.y.z.apk`, plus the Windows app as installer `TVBeam-Windows-Setup-x.y.z.exe` and as portable single exe `TVBeam-Windows-Portable-x.y.z.exe`.
 
 ## Steps
 
@@ -17,7 +17,7 @@ Releases are built by GitHub Actions (`.github/workflows/release.yml`). Each rel
      git tag v1.1.0
      git push origin v1.1.0
      ```
-5. After about 6 minutes, the APKs, the Windows exe and their SHA-256 checksums appear under **Releases**.
+5. After about 6 minutes, the APKs, the Windows installer and portable exe and their SHA-256 checksums appear under **Releases**.
 
 If the wire protocol changes incompatibly, bump `Proto.VERSION` in `protocol/` and `Proto.Version` in `windows/src/TvBeam.Core/Protocol.cs`. Old and new apps then refuse each other with a clear error instead of showing garbage.
 
@@ -52,6 +52,11 @@ To sign locally with the same key, set the environment variables `TVBEAM_KEYSTOR
 
 ## Windows app
 
-The Windows app is built on a Windows runner (`windows` job). It downloads the newest stable LGPL FFmpeg build from [BtbN/FFmpeg-Builds](https://github.com/BtbN/FFmpeg-Builds) into `windows/ffmpeg/` and publishes a self-contained single-file exe with the .NET runtime, FFmpeg and the license texts inside (see `windows/THIRD-PARTY-NOTICES.md`). Before uploading, the workflow runs the exe with `--self-test`, which fails unless the built-in FFmpeg is found and an H.264 encoder works.
+The Windows app is built on a Windows runner by `.github/scripts/build-windows-packages.ps1`. It takes the newest stable LGPL FFmpeg build from [BtbN/FFmpeg-Builds](https://github.com/BtbN/FFmpeg-Builds) (`windows/ffmpeg/`), then
 
-To build the exe yourself on Windows, put `ffmpeg.exe` into `windows/ffmpeg/` and run `dotnet publish windows/src/TvBeam.Desktop -c Release -r win-x64`.
+1. publishes a self-contained, ReadyToRun-compiled folder (.NET runtime, app, FFmpeg, license texts, see `windows/THIRD-PARTY-NOTICES.md`),
+2. packs it with [Inno Setup 6](https://jrsoftware.org/isinfo.php) using `windows/installer/TvBeam.iss` into `TVBeam-Windows-Setup-x.y.z.exe`,
+3. publishes the portable single exe (`-p:Portable=true`),
+4. and tests for real: every exe must pass `--self-test` (built-in FFmpeg found, an H.264 encoder works); the installer is installed silently, the installed app self-tested, the firewall rule and Start menu entry checked, and everything uninstalled again.
+
+To build it yourself on Windows: put `ffmpeg.exe` into `windows/ffmpeg/`, run `dotnet publish windows/src/TvBeam.Desktop -c Release -r win-x64 -o publish`, then `ISCC /DAppVersion=1.2.0 /DPublishDir=..\..\publish windows\installer\TvBeam.iss` (paths relative to the .iss file).
