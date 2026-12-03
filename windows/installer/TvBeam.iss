@@ -35,9 +35,10 @@ WizardStyle=modern
 SetupIconFile=..\src\TvBeam.Desktop\Assets\TvBeam.ico
 UninstallDisplayIcon={app}\{#AppExe}
 UninstallDisplayName={#AppName}
-Compression=lzma2/ultra64
+Compression=lzma2/max
 SolidCompression=yes
-LZMANumBlockThreads=4
+; Compress in a separate (64-bit) process: the compiler itself is 32-bit and runs out of memory.
+LZMAUseSeparateProcess=yes
 CloseApplications=yes
 RestartApplications=no
 OutputBaseFilename=TVBeam-Windows-Setup-{#AppVersion}
