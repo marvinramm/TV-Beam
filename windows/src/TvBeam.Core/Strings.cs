@@ -37,7 +37,7 @@ public static class Strings
         ["Quality"] = ["Picture quality", "Bildqualität", "Qualité d’image", "Calidad de imagen", "Qualità dell’immagine", "Beeldkwaliteit"],
         ["QualitySmooth"] = ["Smooth", "Flüssig", "Fluide", "Fluida", "Fluida", "Vloeiend"],
         ["QualityBalanced"] = ["Balanced", "Ausgewogen", "Équilibrée", "Equilibrada", "Bilanciata", "Gebalanceerd"],
-        ["QualitySharp"] = ["Sharp", "Scharf", "Nette", "Nítida", "Nitida", "Scherp"],
+        ["QualitySharp"] = ["Maximum", "Maximal", "Maximale", "Máxima", "Massima", "Maximaal"],
         ["QualitySmoothDesc"] = [
             "720p, low bandwidth – best for weak Wi-Fi",
             "720p, wenig Bandbreite – ideal bei schwachem WLAN",

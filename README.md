@@ -71,7 +71,7 @@
 - 📷 **QR code fallback**: if the TV still isn't listed, scan the code on the TV screen, or type its IP address.
 - 🟦 **Quick Settings tile**: start and stop mirroring to your last TV right from the notification shade.
 - 🔄 **Rotation & foldables**: portrait shows with side bars, landscape fills the TV. The stream adapts on the fly.
-- 🎚️ **Three quality levels**: Smooth (720p), Balanced (1080p) and Sharp (1440p), capped automatically to what your TV can display and decode.
+- 🎚️ **Three quality levels**: Smooth (720p), Balanced (1080p) and Maximum (1440p), capped automatically to what your TV can display and decode.
 - 🪶 **Lightweight**: the TV app is under **100 KB**. The phone app is about 2 MB.
 - 🎨 **Material You** on the phone and **Fluent** on Windows: light and dark mode, following the system.
 
