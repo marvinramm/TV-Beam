@@ -4,6 +4,9 @@ All notable changes to TV Beam are documented here. The format is based on [Keep
 
 ## [Unreleased]
 
+### Changed
+- **The TV receiver is now a reusable library** (`receiver-core`). `ReceiverEngine` bundles the stream server, discovery (mDNS and UDP), hardware decoding and sound without any UI, so other TV apps can embed TV Beam, for example a launcher that keeps the receiver running in the background. The TV app works exactly as before.
+
 ## [1.2.0] - 2026-12-03
 
 ### Added

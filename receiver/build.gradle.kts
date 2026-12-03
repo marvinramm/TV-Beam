@@ -66,6 +66,5 @@ kotlin {
 
 dependencies {
     // No AndroidX: the TV app only uses the platform APIs and stays tiny.
-    implementation(project(":protocol"))
-    implementation(libs.zxing.core)
+    implementation(project(":receiver-core"))
 }

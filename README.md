@@ -256,11 +256,12 @@ Requirements: JDK 17+, Android SDK with platform 36; for Windows: .NET 10 SDK, a
 | `sender/` → `TvDiscovery.kt` | TV discovery via mDNS and UDP |
 | `sender/` → `CastTileService.kt` | Quick Settings tile |
 | `sender/` → `ui/MainScreen.kt` | User interface (Jetpack Compose, Material 3) |
-| `receiver/` → `StreamServer.kt` | TCP server on port 47800 |
-| `receiver/` → `VideoDecoder.kt` | Hardware H.264 decoder in low-latency mode |
-| `receiver/` → `AudioPlayer.kt` | PCM playback with a small jitter buffer |
-| `receiver/` → `ReceiverActivity.kt` | TV screen, mDNS announcement, QR code |
-| `receiver/` → `DiscoveryResponder.kt` | Answers UDP searches |
+| `receiver-core/` → `ReceiverEngine.kt` | UI-free receiver: stream server, mDNS announcement, UDP discovery, decoding and sound. Can run in a background service of another TV app |
+| `receiver-core/` → `StreamServer.kt` | TCP server on port 47800 |
+| `receiver-core/` → `VideoDecoder.kt` | Hardware H.264 decoder in low-latency mode |
+| `receiver-core/` → `AudioPlayer.kt` | PCM playback with a small jitter buffer |
+| `receiver-core/` → `DiscoveryResponder.kt` | Answers UDP searches |
+| `receiver/` → `ReceiverActivity.kt` | TV screen with name, IP address and QR code; shows the picture from `ReceiverEngine` |
 | `windows/src/TvBeam.Core/` | Windows: protocol, FFmpeg pipeline, discovery, session (with tests in `windows/tests/`) |
 | `windows/src/TvBeam.Desktop/` | Windows: WPF user interface, monitor list, system sound |
 | `res/values*/strings.xml` | UI texts per language |
