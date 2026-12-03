@@ -1,0 +1,288 @@
+using System.ComponentModel;
+using System.Net;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media.Animation;
+using TvBeam.Core;
+
+namespace TvBeam.Desktop;
+
+public partial class MainWindow : Window, INotifyPropertyChanged
+{
+    private readonly AppSettings _settings;
+    private readonly bool _demo;
+    private readonly TvDiscovery? _discovery;
+    private readonly string? _ffmpeg;
+    private readonly Task<EncoderProfile?> _encoder;
+    private IReadOnlyList<ScreenInfo> _screens = [];
+    private CastSession? _session;
+    private CastStatus _status = new CastStatus.Idle();
+    private string? _connectingName;
+
+    public MainWindow() : this(AppSettings.Load(), demo: false) { }
+
+    /// <param name="demo">No network, no FFmpeg: used to render README screenshots.</param>
+    public MainWindow(AppSettings settings, bool demo)
+    {
+        _settings = settings;
+        _demo = demo;
+        InitializeComponent();
+        DataContext = this;
+
+        if (demo)
+        {
+            _encoder = Task.FromResult<EncoderProfile?>(null);
+        }
+        else
+        {
+            _ffmpeg = FfmpegPipeline.Locate();
+            _encoder = _ffmpeg == null
+                ? Task.FromResult<EncoderProfile?>(null)
+                : Task.Run(() => FfmpegPipeline.ProbeEncoderAsync(_ffmpeg));
+            _discovery = new TvDiscovery();
+            _discovery.DevicesChanged += list => Dispatcher.BeginInvoke(() => ShowDevices(list));
+            _discovery.Start();
+        }
+
+        ApplyTexts();
+        LoadScreens(demo ? [new ScreenInfo(1, "", 0, 0, 2560, 1440, true, 0), new ScreenInfo(2, "", 2560, 0, 1920, 1080, false, 1)] : Screens.All());
+        ManualHostBox.Text = settings.ManualHost ?? "";
+        AudioBox.IsChecked = settings.Audio;
+        (settings.Quality switch { Quality.Smooth => QualitySmooth, Quality.Sharp => QualitySharp, _ => QualityBalanced }).IsChecked = true;
+        ShowDevices([]);
+        Render();
+    }
+
+    // ---- Bindings for the TV list ----
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+    public string CastLabel => Strings.Get("Cast");
+    public bool CanCast => _status is CastStatus.Idle or CastStatus.Failed;
+
+    // ---- Texts ----
+
+    private void ApplyTexts()
+    {
+        TaglineText.Text = Strings.Get("Tagline");
+        TvsHeader.Text = Strings.Get("SectionTvs");
+        SearchingText.Text = Strings.Get("Searching");
+        SearchingHintText.Text = Strings.Get("SearchingHint");
+        ManualTitleText.Text = Strings.Get("ManualTitle");
+        ManualHintText.Text = Strings.Get("ManualHint");
+        ManualGoButton.Content = Strings.Get("ManualGo");
+        SettingsHeader.Text = Strings.Get("SectionSettings");
+        ScreenLabel.Text = Strings.Get("Screen");
+        QualityLabel.Text = Strings.Get("Quality");
+        QualitySmoothText.Text = Strings.Get("QualitySmooth");
+        QualityBalancedText.Text = Strings.Get("QualityBalanced");
+        QualitySharpText.Text = Strings.Get("QualitySharp");
+        AudioTitleText.Text = Strings.Get("AudioTitle");
+        AudioDescText.Text = Strings.Get("AudioDesc");
+        DrmHintText.Text = Strings.Get("DrmHint");
+        StopButton.Content = Strings.Get("Stop");
+        DismissButton.Content = Strings.Get("Dismiss");
+    }
+
+    private void LoadScreens(IReadOnlyList<ScreenInfo> screens)
+    {
+        _screens = screens;
+        ScreenBox.Items.Clear();
+        foreach (var s in screens)
+        {
+            var label = Strings.Format("ScreenItem", s.Number, s.Width, s.Height);
+            if (s.Primary) label += $" ({Strings.Get("ScreenPrimary")})";
+            ScreenBox.Items.Add(label);
+        }
+        var index = screens.ToList().FindIndex(s => s.DeviceName == _settings.Screen);
+        if (index < 0) index = Math.Max(0, screens.ToList().FindIndex(s => s.Primary));
+        ScreenBox.SelectedIndex = screens.Count > 0 ? index : -1;
+    }
+
+    // ---- State ----
+
+    public void ShowDevices(IReadOnlyList<CastTarget> devices)
+    {
+        TvList.ItemsSource = devices;
+        SearchingPanel.Visibility = devices.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    public void SetStatus(CastStatus status)
+    {
+        _status = status;
+        Render();
+    }
+
+    private void Render()
+    {
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(CanCast)));
+        var busy = !CanCast;
+        ManualHostBox.IsEnabled = !busy;
+        ManualGoButton.IsEnabled = !busy;
+        ScreenBox.IsEnabled = !busy;
+        QualitySmooth.IsEnabled = QualityBalanced.IsEnabled = QualitySharp.IsEnabled = !busy;
+        AudioBox.IsEnabled = !busy;
+
+        ErrorBanner.Visibility = Visibility.Collapsed;
+        StatusCard.Visibility = Visibility.Collapsed;
+        switch (_status)
+        {
+            case CastStatus.Connecting c:
+                StatusCard.Visibility = Visibility.Visible;
+                StatusTitle.Text = Strings.Format("ConnectingTo", c.Target);
+                StatusDetails.Text = "";
+                SetLive(false);
+                break;
+            case CastStatus.Live l:
+                StatusCard.Visibility = Visibility.Visible;
+                StatusTitle.Text = Strings.Format("Live", l.Target);
+                StatusDetails.Text = $"{l.Width} × {l.Height} · {l.Encoder}";
+                SetLive(true);
+                break;
+            case CastStatus.Failed f:
+                ErrorBanner.Visibility = Visibility.Visible;
+                ErrorText.Text = ErrorMessage(f);
+                break;
+        }
+    }
+
+    private void SetLive(bool live)
+    {
+        ConnectingBar.Visibility = live ? Visibility.Collapsed : Visibility.Visible;
+        LiveDot.Visibility = LiveHalo.Visibility = live ? Visibility.Visible : Visibility.Collapsed;
+        if (live && !_demo)
+        {
+            var pulse = new DoubleAnimation(1, 0.25, TimeSpan.FromSeconds(1.1)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever };
+            LiveHalo.BeginAnimation(OpacityProperty, pulse);
+        }
+        else
+        {
+            LiveHalo.BeginAnimation(OpacityProperty, null);
+        }
+    }
+
+    private string ErrorMessage(CastStatus.Failed f) => f.Error switch
+    {
+        CastError.Unreachable => Strings.Format("ErrorUnreachable", f.Detail),
+        CastError.Incompatible => Strings.Get("ErrorIncompatible"),
+        CastError.Disconnected => Strings.Format("ErrorDisconnected", f.Detail),
+        CastError.FfmpegMissing => Strings.Get("ErrorFfmpegMissing"),
+        CastError.NoEncoder => Strings.Get("ErrorNoEncoder"),
+        CastError.CaptureFailed => Strings.Get("ErrorCapture") + (string.IsNullOrWhiteSpace(f.Detail) ? "" : "\n" + f.Detail),
+        CastError.Other when f.Detail == "address" => Strings.Get("ErrorBadAddress"),
+        _ => Strings.Get("ErrorGeneric") + (string.IsNullOrWhiteSpace(f.Detail) ? "" : "\n" + f.Detail),
+    };
+
+    // ---- Casting ----
+
+    private async void StartCast(CastTarget target)
+    {
+        if (_demo || !CanCast) return;
+        _connectingName = target.Name;
+        SetStatus(new CastStatus.Connecting(target.Name));
+        if (_ffmpeg == null) { SetStatus(new CastStatus.Failed(CastError.FfmpegMissing, "")); return; }
+        if (!_encoder.IsCompleted) StatusDetails.Text = Strings.Get("Preparing");
+        var encoder = await _encoder;
+        if (encoder == null) { SetStatus(new CastStatus.Failed(CastError.NoEncoder, "")); return; }
+        if (_status is not CastStatus.Connecting || _connectingName != target.Name) return; // stopped meanwhile
+
+        var screen = _screens.ElementAtOrDefault(ScreenBox.SelectedIndex) ?? Screens.All()[0];
+        var captures = new List<Func<ReceiverHello, Quality, CaptureSource>>();
+        if (screen.DdaOutputIndex is int output)
+            captures.Add((_, _) => new DesktopDuplicationCapture(output, screen.Width, screen.Height));
+        captures.Add((_, _) => new GdiCapture(screen.X, screen.Y, screen.Width, screen.Height));
+
+        var session = new CastSession(target, _settings.Quality, _ffmpeg, encoder, captures,
+            _settings.Audio ? () => new LoopbackAudioSource() : null, Environment.MachineName);
+        _session = session;
+        session.StatusChanged += s => Dispatcher.BeginInvoke(() =>
+        {
+            if (_session != session) return;
+            if (s is CastStatus.Idle or CastStatus.Failed) _session = null;
+            SetStatus(s);
+        });
+        await session.StartAsync();
+    }
+
+    private void OnCastClick(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is CastTarget target) StartCast(target);
+    }
+
+    private void OnManualGo(object sender, RoutedEventArgs e)
+    {
+        var input = ManualHostBox.Text.Trim();
+        if (input.Length == 0) return;
+        var host = input;
+        var port = Proto.DefaultPort;
+        var colon = input.LastIndexOf(':');
+        if (colon > 0 && int.TryParse(input[(colon + 1)..], out var p) && p is > 0 and <= 65535)
+        {
+            host = input[..colon];
+            port = p;
+        }
+        if (!IPAddress.TryParse(host, out _) && Uri.CheckHostName(host) == UriHostNameType.Unknown)
+        {
+            SetStatus(new CastStatus.Failed(CastError.Other, "address"));
+            return;
+        }
+        _settings.ManualHost = input;
+        _settings.Save();
+        StartCast(new CastTarget(host, host, port));
+    }
+
+    private void OnManualHostKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter) OnManualGo(sender, e);
+    }
+
+    private void OnManualHostChanged(object sender, TextChangedEventArgs e) =>
+        ManualHintText.Visibility = string.IsNullOrEmpty(ManualHostBox.Text) ? Visibility.Visible : Visibility.Collapsed;
+
+    private void OnStop(object sender, RoutedEventArgs e)
+    {
+        var session = _session;
+        _session = null;
+        _connectingName = null;
+        SetStatus(new CastStatus.Idle());
+        session?.Stop();
+    }
+
+    private void OnDismissError(object sender, RoutedEventArgs e) => SetStatus(new CastStatus.Idle());
+
+    // ---- Settings ----
+
+    private void OnQualityChecked(object sender, RoutedEventArgs e)
+    {
+        var quality = sender == QualitySmooth ? Quality.Smooth : sender == QualitySharp ? Quality.Sharp : Quality.Balanced;
+        QualityDescText.Text = Strings.Get(quality switch
+        {
+            Quality.Smooth => "QualitySmoothDesc",
+            Quality.Sharp => "QualitySharpDesc",
+            _ => "QualityBalancedDesc",
+        });
+        if (_settings.Quality == quality) return;
+        _settings.Quality = quality;
+        if (!_demo) _settings.Save();
+    }
+
+    private void OnAudioChanged(object sender, RoutedEventArgs e)
+    {
+        _settings.Audio = AudioBox.IsChecked == true;
+        if (!_demo) _settings.Save();
+    }
+
+    private void OnScreenChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_screens.ElementAtOrDefault(ScreenBox.SelectedIndex) is not { } screen) return;
+        _settings.Screen = screen.DeviceName;
+        if (!_demo) _settings.Save();
+    }
+
+    protected override void OnClosed(EventArgs e)
+    {
+        _session?.Stop();
+        _discovery?.Dispose();
+        base.OnClosed(e);
+    }
+}

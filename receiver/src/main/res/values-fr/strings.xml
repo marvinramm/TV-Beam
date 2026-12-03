@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ready">Prêt à recevoir</string>
+    <string name="hint">Ouvrez TV Beam sur votre téléphone et choisissez ce téléviseur. Les deux appareils doivent être sur le même réseau.</string>
+    <string name="connected_to">Connecté à %1$s</string>
+    <string name="waiting_for_image">Connecté à %1$s, en attente de l’image…</string>
+    <string name="no_network">Aucun réseau trouvé</string>
+    <string name="server_error">Réception impossible : %1$s</string>
+    <string name="qr_hint">Téléviseur introuvable ? Scannez ce code avec l’application TV Beam de votre téléphone.</string>
+</resources>

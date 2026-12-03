@@ -14,8 +14,11 @@ import android.view.SurfaceView
 import android.view.View
 import android.view.WindowManager
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.TextView
+import android.graphics.drawable.BitmapDrawable
 import app.tvbeam.protocol.AudioConfig
+import app.tvbeam.protocol.ConnectLink
 import app.tvbeam.protocol.Packet
 import app.tvbeam.protocol.Proto
 import app.tvbeam.protocol.ReceiverHello
@@ -35,6 +38,8 @@ class ReceiverActivity : Activity(), SurfaceHolder.Callback, StreamServer.Listen
     private var server: StreamServer? = null
     private var nsdListener: NsdManager.RegistrationListener? = null
     private var wifiLock: WifiManager.WifiLock? = null
+    private var multicastLock: WifiManager.MulticastLock? = null
+    private var responder: DiscoveryResponder? = null
 
     // Touched from the network thread and the UI thread.
     private val lock = Any()
@@ -65,13 +70,18 @@ class ReceiverActivity : Activity(), SurfaceHolder.Callback, StreamServer.Listen
     override fun onStart() {
         super.onStart()
         hideSystemBars()
-        findViewById<TextView>(R.id.address).text =
-            localIpv4()?.let { "$it : ${Proto.DEFAULT_PORT}" } ?: getString(R.string.no_network)
+        val ip = localIpv4()
+        findViewById<TextView>(R.id.address).text = ip?.let { "$it : ${Proto.DEFAULT_PORT}" } ?: getString(R.string.no_network)
+        showQrCode(ip)
         showIdle(getString(R.string.ready))
 
-        wifiLock = (applicationContext.getSystemService(WifiManager::class.java))
-            ?.createWifiLock(wifiLockMode(), "tvbeam")
+        val wifi = applicationContext.getSystemService(WifiManager::class.java)
+        wifiLock = wifi?.createWifiLock(wifiLockMode(), "tvbeam")
             ?.apply { setReferenceCounted(false); runCatching { acquire() } }
+        // Lets broadcast/multicast discovery packets through the Wi-Fi power-save filter.
+        multicastLock = wifi?.createMulticastLock("tvbeam")
+            ?.apply { setReferenceCounted(false); runCatching { acquire() } }
+        responder = DiscoveryResponder(tvName, Proto.DEFAULT_PORT).also { it.start() }
 
         server = StreamServer(Proto.DEFAULT_PORT, buildHello(), this).also { it.start() }
         registerService()
@@ -79,6 +89,8 @@ class ReceiverActivity : Activity(), SurfaceHolder.Callback, StreamServer.Listen
 
     override fun onStop() {
         unregisterService()
+        responder?.stop()
+        responder = null
         server?.stop()
         server = null
         synchronized(lock) {
@@ -88,6 +100,7 @@ class ReceiverActivity : Activity(), SurfaceHolder.Callback, StreamServer.Listen
             audio = null
         }
         runCatching { wifiLock?.release() }
+        runCatching { multicastLock?.release() }
         super.onStop()
     }
 
@@ -134,6 +147,17 @@ class ReceiverActivity : Activity(), SurfaceHolder.Callback, StreamServer.Listen
         val listener = nsdListener ?: return
         nsdListener = null
         runCatching { getSystemService(NsdManager::class.java)?.unregisterService(listener) }
+    }
+
+    private fun showQrCode(ip: String?) {
+        val panel = findViewById<View>(R.id.qr_panel)
+        val bitmap = ip?.let { runCatching { QrCode.render(ConnectLink.build(tvName, it, Proto.DEFAULT_PORT)) }.getOrNull() }
+        panel.visibility = if (bitmap == null) View.GONE else View.VISIBLE
+        if (bitmap != null) {
+            findViewById<ImageView>(R.id.qr).setImageDrawable(
+                BitmapDrawable(resources, bitmap).apply { isFilterBitmap = false },
+            )
+        }
     }
 
     // ---- Surface ----

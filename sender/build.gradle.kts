@@ -14,13 +14,13 @@ android {
         applicationId = "app.tvbeam.sender"
         minSdk = 29 // Android 10: needed for system audio capture
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.1.0"
     }
 
     androidResources {
         // Only ship the app's own languages (drops unused library translations).
-        localeFilters += listOf("en", "de")
+        localeFilters += listOf("en", "de", "fr", "es", "it", "nl")
         generateLocaleConfig = true // per-app language on Android 13+
     }
 
@@ -28,14 +28,14 @@ android {
         // Own release key if the environment variables are set (e.g. from GitHub secrets),
         // otherwise the shared project key from signing/, so every build can update every other build.
         create("tvb") {
-            val ks = System.getenv("TVB_KEYSTORE_FILE")
+            val ks = System.getenv("TVBEAM_KEYSTORE_FILE")
             if (!ks.isNullOrBlank()) {
                 storeFile = file(ks)
-                storePassword = System.getenv("TVB_KEYSTORE_PASSWORD")
-                keyAlias = System.getenv("TVB_KEY_ALIAS")
-                keyPassword = System.getenv("TVB_KEY_PASSWORD")
+                storePassword = System.getenv("TVBEAM_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("TVBEAM_KEY_ALIAS")
+                keyPassword = System.getenv("TVBEAM_KEY_PASSWORD")
             } else {
-                storeFile = rootProject.file("signing/tvb-shared.keystore")
+                storeFile = rootProject.file("signing/tvbeam-shared.keystore")
                 storePassword = "android"
                 keyAlias = "tvb"
                 keyPassword = "android"
@@ -61,10 +61,33 @@ android {
     }
 
     buildFeatures { compose = true }
+
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+            all {
+                // ./gradlew :sender:testDebugUnitTest -Pscreenshots renders the UI to docs/screenshots/compose/
+                it.systemProperty("roborazzi.test.record", project.hasProperty("screenshots").toString())
+                it.systemProperty("tvbeam.screenshotDir", rootProject.file("docs/screenshots/compose").absolutePath)
+            }
+        }
+    }
 }
 
 kotlin {
     compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
+}
+
+// Robolectric's Android image, resolved by Gradle (cached, works behind proxies) instead of at test time.
+val robolectricRuntime: Configuration by configurations.creating
+val copyRobolectricRuntime by tasks.registering(Sync::class) {
+    from(robolectricRuntime)
+    into(layout.buildDirectory.dir("robolectric-runtime"))
+}
+tasks.withType<Test>().configureEach {
+    dependsOn(copyRobolectricRuntime)
+    systemProperty("robolectric.offline", "true")
+    systemProperty("robolectric.dependency.dir", layout.buildDirectory.dir("robolectric-runtime").get().asFile.absolutePath)
 }
 
 dependencies {
@@ -75,4 +98,14 @@ dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.material3)
+    implementation(libs.play.services.code.scanner)
+    implementation(libs.androidx.fragment)
+
+    testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
+    robolectricRuntime(libs.robolectric.android.all)
 }

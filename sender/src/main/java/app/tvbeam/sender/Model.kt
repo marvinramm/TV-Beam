@@ -5,6 +5,7 @@ import android.os.Build
 import android.provider.Settings
 import androidx.annotation.StringRes
 import androidx.core.content.edit
+import app.tvbeam.protocol.Proto
 import kotlinx.coroutines.flow.MutableStateFlow
 
 data class CastTarget(val name: String, val host: String, val port: Int)
@@ -46,6 +47,24 @@ class Prefs(context: Context) {
     var manualHost: String
         get() = sp.getString("manualHost", "") ?: ""
         set(value) = sp.edit { putString("manualHost", value) }
+
+    /** The TV used last; the Quick Settings tile casts to it. */
+    var lastTarget: CastTarget?
+        get() {
+            val host = sp.getString("lastHost", null) ?: return null
+            return CastTarget(sp.getString("lastName", null) ?: host, host, sp.getInt("lastPort", Proto.DEFAULT_PORT))
+        }
+        set(value) = sp.edit {
+            if (value == null) {
+                remove("lastName"); remove("lastHost"); remove("lastPort")
+            } else {
+                putString("lastName", value.name); putString("lastHost", value.host); putInt("lastPort", value.port)
+            }
+        }
+
+    var tileAdded: Boolean
+        get() = sp.getBoolean("tileAdded", false)
+        set(value) = sp.edit { putBoolean("tileAdded", value) }
 }
 
 fun deviceName(context: Context): String =

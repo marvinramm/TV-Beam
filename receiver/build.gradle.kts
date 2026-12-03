@@ -13,13 +13,13 @@ android {
         applicationId = "app.tvbeam.receiver"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.1.0"
     }
 
     androidResources {
         // Only ship the app's own languages (drops unused library translations).
-        localeFilters += listOf("en", "de")
+        localeFilters += listOf("en", "de", "fr", "es", "it", "nl")
         generateLocaleConfig = true // per-app language on Android 13+
     }
 
@@ -27,14 +27,14 @@ android {
         // Own release key if the environment variables are set (e.g. from GitHub secrets),
         // otherwise the shared project key from signing/, so every build can update every other build.
         create("tvb") {
-            val ks = System.getenv("TVB_KEYSTORE_FILE")
+            val ks = System.getenv("TVBEAM_KEYSTORE_FILE")
             if (!ks.isNullOrBlank()) {
                 storeFile = file(ks)
-                storePassword = System.getenv("TVB_KEYSTORE_PASSWORD")
-                keyAlias = System.getenv("TVB_KEY_ALIAS")
-                keyPassword = System.getenv("TVB_KEY_PASSWORD")
+                storePassword = System.getenv("TVBEAM_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("TVBEAM_KEY_ALIAS")
+                keyPassword = System.getenv("TVBEAM_KEY_PASSWORD")
             } else {
-                storeFile = rootProject.file("signing/tvb-shared.keystore")
+                storeFile = rootProject.file("signing/tvbeam-shared.keystore")
                 storePassword = "android"
                 keyAlias = "tvb"
                 keyPassword = "android"
@@ -67,4 +67,5 @@ kotlin {
 dependencies {
     // No AndroidX: the TV app only uses the platform APIs and stays tiny.
     implementation(project(":protocol"))
+    implementation(libs.zxing.core)
 }

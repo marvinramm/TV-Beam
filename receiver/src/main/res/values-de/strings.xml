@@ -6,4 +6,5 @@
     <string name="waiting_for_image">Verbunden mit %1$s, warte auf Bild…</string>
     <string name="no_network">Kein Netzwerk gefunden</string>
     <string name="server_error">Empfang nicht möglich: %1$s</string>
+    <string name="qr_hint">Fernseher wird nicht gefunden? Scanne diesen Code mit der TV-Beam-App auf deinem Handy.</string>
 </resources>

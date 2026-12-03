@@ -4,6 +4,25 @@ All notable changes to TV Beam are documented here. The format is based on [Keep
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-03
+
+### Added
+- **Windows app** (Windows 10/11, 64-bit): mirrors the PC screen with sound to the same TV app.
+  - GPU screen capture (Desktop Duplication) with GDI as fallback, choice of monitor.
+  - Hardware H.264 encoding via NVIDIA NVENC, Intel Quick Sync, AMD AMF or Windows Media Foundation, picked automatically.
+  - System sound via WASAPI loopback. Fluent design that follows the Windows light/dark mode.
+- **QR code on the TV**: if the TV isn't found automatically, scan the code on the TV screen with the phone app (or the camera app) instead of typing the IP address. No camera permission needed.
+- **Quick Settings tile** on the phone: start and stop mirroring to the last TV right from the notification shade. Android 13+ offers to add it from the app.
+- French, Spanish, Italian and Dutch, in addition to English and German.
+
+### Fixed
+- **TVs are now found on many more networks.** Besides mDNS, the apps now also search via UDP (broadcast and a direct query to every address of the local subnet), which works with routers, mesh systems and TVs that filter multicast.
+- Discovery could stop for good when the system never answered an mDNS lookup.
+- The middle *Picture quality* button was far too wide in German ("Ausgewogen"); labels now shrink to fit.
+
+### Changed
+- The project is now called just **TV Beam**. Release files are named `TVBeam-Phone-x.y.z.apk`, `TVBeam-TV-x.y.z.apk` and `TVBeam-Windows-x.y.z.zip`.
+
 ## [1.0.0] - 2026-12-03
 
 First release.
@@ -25,5 +44,6 @@ First release.
 - English and German, following the system language (per-app language on Android 13+).
 - License: [PolyForm Noncommercial 1.0.0](LICENSE.md). Commercial use requires a prior agreement, see [COMMERCIAL.md](COMMERCIAL.md).
 
-[Unreleased]: ../../compare/v1.0.0...HEAD
+[Unreleased]: ../../compare/v1.1.0...HEAD
+[1.1.0]: ../../compare/v1.0.0...v1.1.0
 [1.0.0]: ../../releases/tag/v1.0.0

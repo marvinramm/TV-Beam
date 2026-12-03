@@ -1,4 +1,4 @@
-Required Notice: Copyright (c) 2026 marvinramm (https://github.com/marvinramm/TVB-TV-Beam)
+Required Notice: Copyright (c) 2026 marvinramm (https://github.com/marvinramm/TV-Beam)
 
 Commercial use requires a separate agreement with the licensor. See COMMERCIAL.md.
 

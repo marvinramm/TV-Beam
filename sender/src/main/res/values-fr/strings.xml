@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tagline">Diffusez votre écran sur Google TV, directement via le Wi-Fi.</string>
+    <string name="section_tvs">Téléviseurs sur votre réseau</string>
+    <string name="section_settings">Paramètres</string>
+    <string name="searching">Recherche de téléviseurs…</string>
+    <string name="searching_hint">Ouvrez l’application TV Beam sur votre Google TV. Le téléphone et le téléviseur doivent être sur le même réseau.</string>
+    <string name="cast">Diffuser</string>
+    <string name="manual_title">Téléviseur introuvable ? Connexion manuelle</string>
+    <string name="manual_hint">L’adresse IP s’affiche sur l’écran d’accueil de l’application TV.</string>
+    <string name="manual_go">Lancer</string>
+    <string name="quality">Qualité d’image</string>
+    <string name="quality_smooth">Fluide</string>
+    <string name="quality_balanced">Équilibrée</string>
+    <string name="quality_sharp">Maximale</string>
+    <string name="quality_smooth_desc">Jusqu’à 720p · 4 Mbit/s, pour un Wi-Fi faible</string>
+    <string name="quality_balanced_desc">Jusqu’à 1080p · 8 Mbit/s, recommandé</string>
+    <string name="quality_sharp_desc">Jusqu’à 1440p · 16 Mbit/s, pour le Wi-Fi 5 GHz</string>
+    <string name="audio_title">Transmettre le son</string>
+    <string name="audio_desc">Le son des médias et des jeux est diffusé sur le téléviseur</string>
+    <string name="drm_hint">Remarque : les contenus protégés contre la copie (p. ex. Netflix, Disney+) apparaissent en noir sur le téléviseur. Android les bloque pour toute capture d’écran, cela concerne donc toutes les applications de duplication.</string>
+    <string name="connecting_to">Connexion à %1$s…</string>
+    <string name="live">EN DIRECT</string>
+    <string name="stop_streaming">Arrêter la diffusion</string>
+    <string name="error_unreachable">%1$s est injoignable. TV Beam est-il ouvert sur le téléviseur ?</string>
+    <string name="error_incompatible">Appareil incompatible : %1$s</string>
+    <string name="error_generic">Erreur : %1$s</string>
+    <string name="error_disconnected">Connexion au téléviseur perdue</string>
+    <string name="error_no_projection">L’autorisation de capture d’écran n’a pas été accordée</string>
+    <string name="channel_name">Duplication d’écran</string>
+    <string name="notification_live">Écran dupliqué sur %1$s</string>
+    <string name="notification_connecting">Connexion à %1$s…</string>
+    <string name="stop">Arrêter</string>
+    <string name="tile_title">Vignette des réglages rapides</string>
+    <string name="tile_desc">Lancez la duplication vers votre dernier téléviseur depuis les réglages rapides.</string>
+    <string name="tile_add">Ajouter</string>
+    <string name="tile_connecting">Connexion…</string>
+    <string name="tile_pick_tv">Choisir un téléviseur</string>
+    <string name="scan_qr">Scanner le QR code du téléviseur</string>
+    <string name="qr_invalid">Ce QR code ne provient pas de TV Beam.</string>
+    <string name="qr_unavailable">Le scanner de QR codes n’est pas disponible sur ce téléphone. Saisissez plutôt l’adresse IP.</string>
+</resources>

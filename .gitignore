@@ -9,4 +9,4 @@ build/
 /dist/
 *.keystore
 *.jks
-!signing/tvb-shared.keystore
+!signing/tvbeam-shared.keystore

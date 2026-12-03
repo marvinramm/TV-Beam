@@ -7,4 +7,5 @@
     <string name="waiting_for_image">Connected to %1$s, waiting for picture…</string>
     <string name="no_network">No network found</string>
     <string name="server_error">Can\'t receive: %1$s</string>
+    <string name="qr_hint">Discovery not working? Scan this code with the TV Beam app on your phone.</string>
 </resources>
