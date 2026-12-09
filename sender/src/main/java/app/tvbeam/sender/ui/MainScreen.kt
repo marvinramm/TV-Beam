@@ -47,7 +47,6 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -63,6 +62,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.tvbeam.sender.AudioOutput
 import app.tvbeam.sender.CastStatus
 import app.tvbeam.sender.CastTarget
 import app.tvbeam.sender.Quality
@@ -73,11 +73,11 @@ fun MainScreen(
     status: CastStatus,
     devices: List<CastTarget>,
     quality: Quality,
-    audio: Boolean,
+    audio: AudioOutput,
     manualHost: String,
     showAddTile: Boolean,
     onQualityChange: (Quality) -> Unit,
-    onAudioChange: (Boolean) -> Unit,
+    onAudioChange: (AudioOutput) -> Unit,
     onManualHostChange: (String) -> Unit,
     onConnectManual: () -> Unit,
     onScanQr: () -> Unit,
@@ -306,11 +306,11 @@ private fun ManualConnectCard(
 @Composable
 private fun SettingsCard(
     quality: Quality,
-    audio: Boolean,
+    audio: AudioOutput,
     enabled: Boolean,
     showAddTile: Boolean,
     onQualityChange: (Quality) -> Unit,
-    onAudioChange: (Boolean) -> Unit,
+    onAudioChange: (AudioOutput) -> Unit,
     onAddTile: () -> Unit,
 ) {
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
@@ -337,17 +337,25 @@ private fun SettingsCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             HorizontalDivider(Modifier.padding(vertical = 16.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.audio_title), style = MaterialTheme.typography.titleSmall)
-                    Text(
-                        stringResource(R.string.audio_desc),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+            Text(stringResource(R.string.audio_title), style = MaterialTheme.typography.titleSmall)
+            Spacer(Modifier.size(12.dp))
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                AudioOutput.entries.forEachIndexed { index, output ->
+                    SegmentedButton(
+                        selected = output == audio,
+                        onClick = { onAudioChange(output) },
+                        enabled = enabled,
+                        shape = SegmentedButtonDefaults.itemShape(index, AudioOutput.entries.size),
+                        icon = {},
+                    ) { SegmentLabel(stringResource(output.label)) }
                 }
-                Switch(checked = audio, onCheckedChange = onAudioChange, enabled = enabled)
             }
+            Spacer(Modifier.size(8.dp))
+            Text(
+                stringResource(audio.description),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             if (showAddTile) {
                 HorizontalDivider(Modifier.padding(vertical = 16.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {

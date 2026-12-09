@@ -17,8 +17,13 @@
     <string name="quality_smooth_desc">Up to 720p · 4 Mbit/s, for weak Wi-Fi</string>
     <string name="quality_balanced_desc">Up to 1080p · 8 Mbit/s, recommended</string>
     <string name="quality_sharp_desc">Up to 1440p · 16 Mbit/s, for 5 GHz Wi-Fi</string>
-    <string name="audio_title">Send audio</string>
-    <string name="audio_desc">Media and game sound plays on the TV</string>
+    <string name="audio_title">Sound plays on</string>
+    <string name="audio_tv">TV</string>
+    <string name="audio_both">Both</string>
+    <string name="audio_phone">Phone</string>
+    <string name="audio_tv_desc">Only the TV plays the sound, the phone stays silent</string>
+    <string name="audio_both_desc">Sound on the TV and on the phone</string>
+    <string name="audio_phone_desc">The sound stays on the phone, only the picture goes to the TV</string>
     <string name="drm_hint">Note: copy-protected content (e.g. Netflix, Disney+) shows up black on the TV. Android blocks it for every screen capture, so this affects all mirroring apps.</string>
     <string name="connecting_to">Connecting to %1$s…</string>
     <string name="live">LIVE</string>

@@ -11,6 +11,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
+import app.tvbeam.sender.AudioOutput
 import app.tvbeam.sender.CastStatus
 import app.tvbeam.sender.CastTarget
 import app.tvbeam.sender.Quality
@@ -66,7 +67,7 @@ class MainScreenSnapshotTest {
             ) {
                 TvBeamTheme {
                     MainScreen(
-                        status = status, devices = tvs, quality = Quality.BALANCED, audio = true,
+                        status = status, devices = tvs, quality = Quality.BALANCED, audio = AudioOutput.TV,
                         manualHost = "", showAddTile = true, onQualityChange = {}, onAudioChange = {},
                         onManualHostChange = {}, onConnectManual = {}, onScanQr = {}, onCast = {}, onStop = {},
                         onDismissError = {}, onAddTile = {},

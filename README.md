@@ -64,7 +64,7 @@
 
 - 📱 **Entire screen**: everything on your phone appears on the TV, including the home screen, apps, games and videos.
 - 💻 **Windows too**: the Windows app mirrors your PC (any monitor) to the same TV app, with sound. See [Windows app](#windows-app).
-- 🔊 **With sound**: media and game audio plays on the TV (Android 10+ playback capture).
+- 🔊 **With sound, where you want it**: *Sound plays on* **TV** (the phone or PC stays silent), **Both**, or **Phone/PC** (only the picture goes to the TV).
 - 📡 **Local only**: phone and TV talk directly over your Wi-Fi. Nothing leaves your network.
 - ⚡ **Low latency**: hardware H.264 encoding at up to 60 fps and hardware decoding in low-latency mode. On a congested Wi-Fi, stale frames are dropped instead of building up delay.
 - 🔍 **Finds your TV automatically** via mDNS *and* a direct UDP search, so it also works with routers and mesh systems that block multicast.
@@ -134,7 +134,7 @@ The Windows app mirrors your PC screen, with sound, to the same TV app.
    - Prefer no installation? `TVBeam-Windows-Portable-x.y.z.exe` is the same app in a single file (~100 MB, unpacks itself on first start). Then allow TV Beam for **private networks** when Windows asks.
 2. Start **TV Beam**, pick the monitor, quality and sound in the settings, then click **Cast** next to your TV (or enter its IP address).
 
-How it works: [FFmpeg](https://ffmpeg.org) (included) captures the screen on the GPU (Desktop Duplication), scales it to exactly the TV's resolution there and, with NVIDIA NVENC, AMD AMF or Intel Quick Sync, hands it to the hardware H.264 encoder without copying it through RAM. Fallbacks, tried in that order: GPU scaling with one copy, CPU scaling (Lanczos), GDI capture, and Windows' own Media Foundation encoder. The working combination is remembered. System sound is captured with WASAPI loopback. The app speaks the same protocol as the phone, so the TV doesn't notice a difference.
+How it works: [FFmpeg](https://ffmpeg.org) (included) captures the screen on the GPU (Desktop Duplication), scales it to exactly the TV's resolution there and, with NVIDIA NVENC, AMD AMF or Intel Quick Sync, hands it to the hardware H.264 encoder without copying it through RAM. Fallbacks, tried in that order: GPU scaling with one copy, CPU scaling (Lanczos), GDI capture, and Windows' own Media Foundation encoder. The working combination is remembered. Sound is captured per app (WASAPI process loopback, Windows 10 2004+), so with *Sound plays on: TV* the PC speakers can be muted while the TV keeps the sound; they are unmuted when casting ends. With *Both*, the speaker output is captured (WASAPI loopback). The app speaks the same protocol as the phone, so the TV doesn't notice a difference.
 
 **Sharpest picture:** TV Beam sends the picture in exactly the TV's resolution (1920×1080 for a Full HD TV) so the TV doesn't scale it again. For text, a desktop resolution that is the TV's resolution or a multiple of it (e.g. 3840×2160 for a 1080p TV) gives the cleanest result; *Smooth* streams 720p on purpose.
 
@@ -180,7 +180,8 @@ TV Beam has **no analytics, no ads and no accounts**. The stream only goes to th
 ## Limitations
 
 - **Copy-protected content is black on the TV** (Netflix, Disney+, Prime Video, some banking apps). Android blocks such content for *every* screen capture, so no mirroring app can show it. Use the streaming service's own TV app instead.
-- **Audio** only works for apps that allow capture (most video players, games and browsers). Calls and apps that opt out stay silent. Sound also keeps playing on the phone; turn the phone volume down.
+- **Audio** only works for apps that allow capture (most video players, games and browsers). Calls and apps that opt out don't reach the TV; with *Sound plays on: TV* they are silent everywhere while casting, so choose *Both* for them. With *TV*, the phone's media volume is muted during casting and restored afterwards; pressing the phone's volume keys brings the phone sound back.
+- **Windows:** with *Sound plays on: TV* on Windows older than 10 version 2004, the speakers are only muted if the sound device mutes in hardware (otherwise the TV would go silent too); the sound then keeps playing on the PC.
 - The **TV app must be open** when you start mirroring.
 - When the phone's **screen turns off**, the picture freezes.
 - **Windows:** copy-protected video in browsers (Netflix etc.) may also stay black, and the mouse pointer is captured as on screen.
@@ -208,7 +209,7 @@ The installer isn't code-signed. Click *More info → Run anyway*. Compare the f
 Update the graphics driver. On Windows *N* editions, install the *Media Feature Pack* (Settings → Apps → Optional features).
 
 **No sound**
-- Is *Send audio* turned on, and was the audio permission allowed?
+- Is *Sound plays on* set to *TV* or *Both*, and was the audio permission allowed?
 - Some apps don't allow their sound to be captured. Try a YouTube video to check.
 
 **The TV shows a black picture but sound works**

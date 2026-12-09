@@ -45,6 +45,15 @@ jobs:
         env:
           FFMPEG_PATH: ${{ runner.temp }}\ffmpeg-test\ffmpeg.exe
         run: dotnet test -c Release --no-build --logger "console;verbosity=normal"
+      - name: Per-app audio capture (informational, runners have no sound card)
+        continue-on-error: true
+        run: |
+          Set-Service Audiosrv -StartupType Manual -ErrorAction SilentlyContinue
+          Start-Service Audiosrv -ErrorAction SilentlyContinue
+          Get-Service Audiosrv | Format-Table -AutoSize
+          $exe = Get-ChildItem src/TvBeam.Desktop/bin/Release -Recurse -Filter "TV Beam.exe" | Select-Object -First 1
+          $p = Start-Process -FilePath $exe.FullName -ArgumentList "--audio-test" -Wait -PassThru
+          Write-Host "Audio test exit code: $($p.ExitCode) (0 = works, 5 = unavailable, 6 = start failed)"
       - name: Render screenshots
         run: |
           $exe = Get-ChildItem src/TvBeam.Desktop/bin/Release -Recurse -Filter "TV Beam.exe" | Select-Object -First 1

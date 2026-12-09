@@ -4,6 +4,15 @@ All notable changes to TV Beam are documented here. The format is based on [Keep
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-09
+
+### Added
+- **Choose where the sound plays** (phone and Windows): *Sound plays on* **TV**, **Both** or **Phone/PC**, replacing the on/off switch. Before, the sound always played on the TV *and* on the phone or PC at the same time.
+  - **TV** (new default): the phone's media sound / the PC speakers are muted while casting and unmuted when it ends (also after a crash, at the next start).
+  - **Both**: as before.
+  - **Phone/PC**: only the picture goes to the TV (was "Send audio" off).
+  - Windows now captures the sound per app (WASAPI process loopback, Windows 10 2004+), which muting the speakers doesn't affect.
+
 ### Changed
 - **The TV receiver is now a reusable library** (`receiver-core`). `ReceiverEngine` bundles the stream server, discovery (mDNS and UDP), hardware decoding and sound without any UI, so other TV apps can embed TV Beam, for example a launcher that keeps the receiver running in the background. The TV app works exactly as before.
 
@@ -70,7 +79,8 @@ First release.
 - English and German, following the system language (per-app language on Android 13+).
 - License: [PolyForm Noncommercial 1.0.0](LICENSE.md). Commercial use requires a prior agreement, see [COMMERCIAL.md](COMMERCIAL.md).
 
-[Unreleased]: ../../compare/v1.2.0...HEAD
+[Unreleased]: ../../compare/v1.3.0...HEAD
+[1.3.0]: ../../compare/v1.2.0...v1.3.0
 [1.2.0]: ../../compare/v1.1.1...v1.2.0
 [1.1.1]: ../../compare/v1.1.0...v1.1.1
 [1.1.0]: ../../compare/v1.0.0...v1.1.0

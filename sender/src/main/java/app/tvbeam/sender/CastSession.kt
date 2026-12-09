@@ -27,7 +27,8 @@ class CastSession(
     private val projection: MediaProjection,
     private val target: CastTarget,
     private val quality: Quality,
-    private val withAudio: Boolean,
+    private val audioOutput: AudioOutput,
+    private val audioAllowed: Boolean,
     private val handler: Handler,
     private val onEnded: (CastSession, error: String?) -> Unit,
 ) {
@@ -37,6 +38,7 @@ class CastSession(
     private var virtualDisplay: VirtualDisplay? = null
     @Volatile private var encoder: VideoEncoder? = null
     private var audio: AudioCapturer? = null
+    private val phoneMute = PhoneMute(context)
     private var wifiLock: WifiManager.WifiLock? = null
     private var stopped = false
     private val encoderCaps by lazy { VideoEncoder.capabilities() }
@@ -78,10 +80,12 @@ class CastSession(
             encoder = enc
             enc.startDrain()
 
-            if (withAudio) {
+            if (audioOutput.sendsAudio && audioAllowed) {
                 audio = runCatching { AudioCapturer(projection, conn::sendAudio).also { it.start() } }
                     .onFailure { Log.w(TAG, "Audio capture unavailable", it) }
                     .getOrNull()
+                // Only silence the phone if the TV really gets the sound.
+                if (audio != null && audioOutput == AudioOutput.TV) phoneMute.mute()
             }
             displayManager.registerDisplayListener(displayListener, handler)
             publishLive(size)
@@ -179,6 +183,7 @@ class CastSession(
         runCatching { displayManager.unregisterDisplayListener(displayListener) }
         audio?.stop()
         audio = null
+        phoneMute.restore()
         virtualDisplay?.release()
         virtualDisplay = null
         encoder?.release()

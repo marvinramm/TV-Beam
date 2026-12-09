@@ -31,7 +31,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var launcher: CastLauncher
 
     private var quality by mutableStateOf(Quality.BALANCED)
-    private var audio by mutableStateOf(true)
+    private var audio by mutableStateOf(AudioOutput.TV)
     private var manualHost by mutableStateOf("")
     private var showAddTile by mutableStateOf(false)
 
@@ -42,6 +42,9 @@ class MainActivity : ComponentActivity() {
         launcher = CastLauncher(this)
         quality = prefs.quality
         audio = prefs.audio
+        if (StreamState.status.value !is CastStatus.Live && StreamState.status.value !is CastStatus.Connecting) {
+            PhoneMute(this).restore() // not casting: undo a mute left by a crash
+        }
         manualHost = prefs.manualHost
         showAddTile = Build.VERSION.SDK_INT >= 33 && !prefs.tileAdded
         discovery = TvDiscovery(this)

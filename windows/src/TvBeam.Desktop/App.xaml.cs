@@ -25,7 +25,30 @@ public partial class App : Application
             Shutdown(Task.Run(SelfTestAsync).GetAwaiter().GetResult());
             return;
         }
+        if (args.Contains("--audio-test"))
+        {
+            // Diagnostics for CI: 0 = per-app audio capture works, 5 = unavailable, 6 = failed to start.
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            Shutdown(Task.Run(AudioTest).GetAwaiter().GetResult());
+            return;
+        }
         new MainWindow().Show();
+    }
+
+    private static int AudioTest()
+    {
+        using var source = ProcessLoopbackAudioSource.TryCreate();
+        if (source == null) return 5;
+        try
+        {
+            source.Start();
+            Thread.Sleep(500);
+            return 0;
+        }
+        catch (Exception)
+        {
+            return 6;
+        }
     }
 
     private static async Task<int> SelfTestAsync()

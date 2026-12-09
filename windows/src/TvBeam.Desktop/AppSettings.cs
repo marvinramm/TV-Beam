@@ -10,7 +10,22 @@ public sealed class AppSettings
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "TV Beam", "settings.json");
 
     public Quality Quality { get; set; } = Quality.Balanced;
-    public bool Audio { get; set; } = true;
+    /// <summary>Where the sound plays. Null in settings from before 1.3 (see <see cref="Audio"/>).</summary>
+    public AudioOutput? Sound { get; set; }
+
+    /// <summary>Until 1.2: on/off switch for sending sound. Off = the sound stays on the PC.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public bool? Audio { get; set; }
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public AudioOutput Output
+    {
+        get => Sound ?? (Audio == false ? AudioOutput.Pc : AudioOutput.Tv);
+        set { Sound = value; Audio = null; }
+    }
+
+    /// <summary>Device ID of the speakers TV Beam muted for "Sound plays on: TV" (restored at the next start).</summary>
+    public string? MutedSpeaker { get; set; }
     public string? Screen { get; set; }
     public string? ManualHost { get; set; }
 
@@ -34,8 +49,11 @@ public sealed class AppSettings
         return new();
     }
 
+    private static readonly object SaveLock = new();
+
     public void Save()
     {
+        lock (SaveLock)
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
