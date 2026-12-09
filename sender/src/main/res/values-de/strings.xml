@@ -16,8 +16,13 @@
     <string name="quality_smooth_desc">Bis 720p · 4 Mbit/s, für schwaches WLAN</string>
     <string name="quality_balanced_desc">Bis 1080p · 8 Mbit/s, empfohlen</string>
     <string name="quality_sharp_desc">Bis 1440p · 16 Mbit/s, für 5-GHz-WLAN</string>
-    <string name="audio_title">Ton übertragen</string>
-    <string name="audio_desc">Medien- und Spielsound läuft über den Fernseher</string>
+    <string name="audio_title">Ton abspielen auf</string>
+    <string name="audio_tv">Fernseher</string>
+    <string name="audio_both">Beide</string>
+    <string name="audio_phone">Handy</string>
+    <string name="audio_tv_desc">Nur der Fernseher spielt den Ton, das Handy bleibt stumm</string>
+    <string name="audio_both_desc">Ton auf dem Fernseher und auf dem Handy</string>
+    <string name="audio_phone_desc">Der Ton bleibt auf dem Handy, nur das Bild geht an den Fernseher</string>
     <string name="drm_hint">Hinweis: Inhalte mit Kopierschutz (z. B. Netflix, Disney+) erscheinen auf dem TV schwarz. Android sperrt sie für jede Bildschirmaufnahme, das betrifft alle Spiegel-Apps.</string>
     <string name="connecting_to">Verbinde mit %1$s…</string>
     <string name="live">LIVE</string>

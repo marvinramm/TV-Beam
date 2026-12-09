@@ -35,6 +35,7 @@ class CastService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        PhoneMute(this).restore() // a fresh service has no session: undo a mute left by a crash
         worker = HandlerThread("tvbeam-control").apply { start() }
         handler = Handler(worker.looper)
         scope.launch {
@@ -62,7 +63,8 @@ class CastService : Service() {
             port = intent.getIntExtra(EXTRA_PORT, 0),
         )
         val quality = Quality.entries.getOrElse(intent.getIntExtra(EXTRA_QUALITY, 1)) { Quality.BALANCED }
-        val withAudio = intent.getBooleanExtra(EXTRA_AUDIO, false) &&
+        val audioOutput = AudioOutput.entries.getOrElse(intent.getIntExtra(EXTRA_AUDIO, 0)) { AudioOutput.TV }
+        val withAudio = audioOutput.sendsAudio &&
             ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
         val resultCode = intent.getIntExtra(EXTRA_RESULT_CODE, 0)
         val data = IntentCompat.getParcelableExtra(intent, EXTRA_RESULT_DATA, Intent::class.java) ?: return finish()
@@ -84,7 +86,7 @@ class CastService : Service() {
             val previous = session
             session = null // so ending the old session doesn't stop the service
             previous?.stop(null)
-            val newSession = CastSession(this, projection, target, quality, withAudio, handler) { ended, error ->
+            val newSession = CastSession(this, projection, target, quality, audioOutput, withAudio, handler) { ended, error ->
                 if (session === ended) {
                     session = null
                     StreamState.status.value = error?.let { CastStatus.Failed(it) } ?: CastStatus.Idle
@@ -153,14 +155,14 @@ class CastService : Service() {
         private const val EXTRA_QUALITY = "quality"
         private const val EXTRA_AUDIO = "audio"
 
-        fun start(context: Context, target: CastTarget, quality: Quality, audio: Boolean, resultCode: Int, data: Intent) {
+        fun start(context: Context, target: CastTarget, quality: Quality, audio: AudioOutput, resultCode: Int, data: Intent) {
             val intent = Intent(context, CastService::class.java)
                 .setAction(ACTION_START)
                 .putExtra(EXTRA_NAME, target.name)
                 .putExtra(EXTRA_HOST, target.host)
                 .putExtra(EXTRA_PORT, target.port)
                 .putExtra(EXTRA_QUALITY, quality.ordinal)
-                .putExtra(EXTRA_AUDIO, audio)
+                .putExtra(EXTRA_AUDIO, audio.ordinal)
                 .putExtra(EXTRA_RESULT_CODE, resultCode)
                 .putExtra(EXTRA_RESULT_DATA, data)
             ContextCompat.startForegroundService(context, intent)

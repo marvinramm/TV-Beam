@@ -16,8 +16,13 @@
     <string name="quality_smooth_desc">Hasta 720p · 4 Mbit/s, para Wi-Fi débil</string>
     <string name="quality_balanced_desc">Hasta 1080p · 8 Mbit/s, recomendado</string>
     <string name="quality_sharp_desc">Hasta 1440p · 16 Mbit/s, para Wi-Fi de 5 GHz</string>
-    <string name="audio_title">Enviar sonido</string>
-    <string name="audio_desc">El sonido de vídeos y juegos se reproduce en el televisor</string>
+    <string name="audio_title">Sonido en</string>
+    <string name="audio_tv">TV</string>
+    <string name="audio_both">Ambos</string>
+    <string name="audio_phone">Móvil</string>
+    <string name="audio_tv_desc">Solo la TV reproduce el sonido, el móvil queda en silencio</string>
+    <string name="audio_both_desc">Sonido en la TV y en el móvil</string>
+    <string name="audio_phone_desc">El sonido se queda en el móvil, solo la imagen va a la TV</string>
     <string name="drm_hint">Nota: el contenido protegido contra copia (p. ej., Netflix, Disney+) se ve en negro en el televisor. Android lo bloquea en cualquier captura de pantalla, así que afecta a todas las apps de duplicación.</string>
     <string name="connecting_to">Conectando con %1$s…</string>
     <string name="live">EN DIRECTO</string>

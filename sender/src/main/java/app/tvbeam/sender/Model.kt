@@ -21,6 +21,16 @@ enum class Quality(
     SHARP(R.string.quality_sharp, R.string.quality_sharp_desc, 2560, 16_000_000),
 }
 
+/** Where the sound plays while mirroring. */
+enum class AudioOutput(@StringRes val label: Int, @StringRes val description: Int) {
+    TV(R.string.audio_tv, R.string.audio_tv_desc),
+    BOTH(R.string.audio_both, R.string.audio_both_desc),
+    PHONE(R.string.audio_phone, R.string.audio_phone_desc),
+    ;
+
+    val sendsAudio: Boolean get() = this != PHONE
+}
+
 sealed interface CastStatus {
     data object Idle : CastStatus
     data class Connecting(val target: String) : CastStatus
@@ -40,9 +50,16 @@ class Prefs(context: Context) {
         get() = Quality.entries.getOrElse(sp.getInt("quality", Quality.BALANCED.ordinal)) { Quality.BALANCED }
         set(value) = sp.edit { putInt("quality", value.ordinal) }
 
-    var audio: Boolean
-        get() = sp.getBoolean("audio", true)
-        set(value) = sp.edit { putBoolean("audio", value) }
+    var audio: AudioOutput
+        get() = AudioOutput.entries.getOrNull(sp.getInt("audioOutput", -1))
+            // Before 1.3 this was an on/off switch: off = sound stays on the phone.
+            ?: if (sp.getBoolean("audio", true)) AudioOutput.TV else AudioOutput.PHONE
+        set(value) = sp.edit { putInt("audioOutput", value.ordinal) }
+
+    /** Set while TV Beam has muted the phone's media sound, so it can be restored even after a crash. */
+    var phoneMuted: Boolean
+        get() = sp.getBoolean("phoneMuted", false)
+        set(value) = sp.edit { putBoolean("phoneMuted", value) }
 
     var manualHost: String
         get() = sp.getString("manualHost", "") ?: ""

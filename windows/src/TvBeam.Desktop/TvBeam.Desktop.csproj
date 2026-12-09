@@ -12,6 +12,8 @@
     <!-- Fluent theme (ThemeMode) is still marked experimental in WPF. -->
     <NoWarn>$(NoWarn);WPF0001</NoWarn>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <!-- Audio capture reads the WASAPI buffer in place instead of copying it. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
   <ItemGroup>

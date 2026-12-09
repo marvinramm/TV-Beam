@@ -149,12 +149,22 @@
                     <TextBlock x:Name="QualityDescText" Style="{StaticResource Secondary}" Margin="0,8,0,0" />
 
                     <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}" Margin="-16,16,-16,0" />
-                    <CheckBox x:Name="AudioBox" Margin="0,14,0,0" Checked="OnAudioChanged" Unchecked="OnAudioChanged">
-                        <StackPanel Margin="4,0,0,0">
-                            <TextBlock x:Name="AudioTitleText" FontWeight="SemiBold" />
-                            <TextBlock x:Name="AudioDescText" Style="{StaticResource Secondary}" />
-                        </StackPanel>
-                    </CheckBox>
+                    <TextBlock x:Name="AudioTitleText" FontWeight="SemiBold" Margin="0,14,0,8" />
+                    <UniformGrid Rows="1" Columns="3">
+                        <RadioButton x:Name="AudioTv" GroupName="Audio" Margin="0,0,4,0" Checked="OnAudioChecked"
+                                     Style="{DynamicResource {x:Type ToggleButton}}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="8,7">
+                            <Viewbox StretchDirection="DownOnly"><TextBlock x:Name="AudioTvText" /></Viewbox>
+                        </RadioButton>
+                        <RadioButton x:Name="AudioBoth" GroupName="Audio" Margin="2,0" Checked="OnAudioChecked"
+                                     Style="{DynamicResource {x:Type ToggleButton}}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="8,7">
+                            <Viewbox StretchDirection="DownOnly"><TextBlock x:Name="AudioBothText" /></Viewbox>
+                        </RadioButton>
+                        <RadioButton x:Name="AudioPc" GroupName="Audio" Margin="4,0,0,0" Checked="OnAudioChecked"
+                                     Style="{DynamicResource {x:Type ToggleButton}}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="8,7">
+                            <Viewbox StretchDirection="DownOnly"><TextBlock x:Name="AudioPcText" /></Viewbox>
+                        </RadioButton>
+                    </UniformGrid>
+                    <TextBlock x:Name="AudioDescText" Style="{StaticResource Secondary}" Margin="0,8,0,0" TextWrapping="Wrap" />
 
                     <Grid Margin="0,16,0,0">
                         <Grid.ColumnDefinitions>

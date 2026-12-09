@@ -48,7 +48,7 @@ class CastLauncher(
             if (Build.VERSION.SDK_INT >= 33 && !granted(Manifest.permission.POST_NOTIFICATIONS)) {
                 add(Manifest.permission.POST_NOTIFICATIONS)
             }
-            if (prefs.audio && !granted(Manifest.permission.RECORD_AUDIO)) add(Manifest.permission.RECORD_AUDIO)
+            if (prefs.audio.sendsAudio && !granted(Manifest.permission.RECORD_AUDIO)) add(Manifest.permission.RECORD_AUDIO)
         }
         if (missing.isEmpty()) requestProjection() else permissionLauncher.launch(missing.toTypedArray())
     }

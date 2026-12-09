@@ -16,8 +16,13 @@
     <string name="quality_smooth_desc">Jusqu’à 720p · 4 Mbit/s, pour un Wi-Fi faible</string>
     <string name="quality_balanced_desc">Jusqu’à 1080p · 8 Mbit/s, recommandé</string>
     <string name="quality_sharp_desc">Jusqu’à 1440p · 16 Mbit/s, pour le Wi-Fi 5 GHz</string>
-    <string name="audio_title">Transmettre le son</string>
-    <string name="audio_desc">Le son des médias et des jeux est diffusé sur le téléviseur</string>
+    <string name="audio_title">Son sur</string>
+    <string name="audio_tv">TV</string>
+    <string name="audio_both">Les deux</string>
+    <string name="audio_phone">Téléphone</string>
+    <string name="audio_tv_desc">Seule la TV diffuse le son, le téléphone reste muet</string>
+    <string name="audio_both_desc">Son sur la TV et sur le téléphone</string>
+    <string name="audio_phone_desc">Le son reste sur le téléphone, seule l’image va à la TV</string>
     <string name="drm_hint">Remarque : les contenus protégés contre la copie (p. ex. Netflix, Disney+) apparaissent en noir sur le téléviseur. Android les bloque pour toute capture d’écran, cela concerne donc toutes les applications de duplication.</string>
     <string name="connecting_to">Connexion à %1$s…</string>
     <string name="live">EN DIRECT</string>

@@ -36,6 +36,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         }
         else
         {
+            SpeakerMute.Restore(settings); // after a crash while casting to "TV only"
             _ffmpeg = FfmpegPipeline.Locate();
             _encoder = _ffmpeg == null ? Task.FromResult<EncoderProfile?>(null) : CachedOrProbe(_ffmpeg);
             _discovery = new TvDiscovery();
@@ -46,7 +47,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         ApplyTexts();
         LoadScreens(demo ? [new ScreenInfo(1, "", 0, 0, 2560, 1440, true, 0), new ScreenInfo(2, "", 2560, 0, 1920, 1080, false, 1)] : Screens.All());
         ManualHostBox.Text = settings.ManualHost ?? "";
-        AudioBox.IsChecked = settings.Audio;
+        (settings.Output switch { AudioOutput.Both => AudioBoth, AudioOutput.Pc => AudioPc, _ => AudioTv }).IsChecked = true;
         (settings.Quality switch { Quality.Smooth => QualitySmooth, Quality.Sharp => QualitySharp, _ => QualityBalanced }).IsChecked = true;
         ShowDevices([]);
         Render();
@@ -113,7 +114,9 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         QualityBalancedText.Text = Strings.Get("QualityBalanced");
         QualitySharpText.Text = Strings.Get("QualitySharp");
         AudioTitleText.Text = Strings.Get("AudioTitle");
-        AudioDescText.Text = Strings.Get("AudioDesc");
+        AudioTvText.Text = Strings.Get("AudioTv");
+        AudioBothText.Text = Strings.Get("AudioBoth");
+        AudioPcText.Text = Strings.Get("AudioPc");
         DrmHintText.Text = Strings.Get("DrmHint");
         StopButton.Content = Strings.Get("Stop");
         DismissButton.Content = Strings.Get("Dismiss");
@@ -160,7 +163,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         ManualGoButton.IsEnabled = !busy;
         ScreenBox.IsEnabled = !busy;
         QualitySmooth.IsEnabled = QualityBalanced.IsEnabled = QualitySharp.IsEnabled = !busy;
-        AudioBox.IsEnabled = !busy;
+        AudioTv.IsEnabled = AudioBoth.IsEnabled = AudioPc.IsEnabled = !busy;
 
         ErrorBanner.Visibility = Visibility.Collapsed;
         StatusCard.Visibility = Visibility.Collapsed;
@@ -233,7 +236,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         if (preferred > 0) captures.RemoveAt(preferred + 1);
 
         var session = new CastSession(target, _settings.Quality, _ffmpeg, encoder, captures.Select(c => c.Make).ToList(),
-            _settings.Audio ? () => new LoopbackAudioSource() : null, Environment.MachineName);
+            AudioFactory(_settings), Environment.MachineName);
         _session = session;
         session.StatusChanged += s => Dispatcher.BeginInvoke(() =>
         {
@@ -340,11 +343,26 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         if (!_demo) _settings.Save();
     }
 
-    private void OnAudioChanged(object sender, RoutedEventArgs e)
+    private void OnAudioChecked(object sender, RoutedEventArgs e)
     {
-        _settings.Audio = AudioBox.IsChecked == true;
+        var output = sender == AudioBoth ? AudioOutput.Both : sender == AudioPc ? AudioOutput.Pc : AudioOutput.Tv;
+        AudioDescText.Text = Strings.Get(output switch
+        {
+            AudioOutput.Both => "AudioBothDesc",
+            AudioOutput.Pc => "AudioPcDesc",
+            _ => "AudioTvDesc",
+        });
+        if (_settings.Output == output) return;
+        _settings.Output = output;
         if (!_demo) _settings.Save();
     }
+
+    private static Func<IAudioSource?>? AudioFactory(AppSettings settings) => settings.Output switch
+    {
+        AudioOutput.Pc => null,
+        AudioOutput.Both => () => new LoopbackAudioSource(),
+        _ => () => SpeakerMute.CreateTvOnlySource(settings),
+    };
 
     private void OnScreenChanged(object sender, SelectionChangedEventArgs e)
     {

@@ -6,6 +6,9 @@ public sealed record CastTarget(string Name, string Host, int Port);
 
 public enum Quality { Smooth, Balanced, Sharp }
 
+/// <summary>Where the sound plays while casting: only on the TV, on both, or only on the PC (not sent).</summary>
+public enum AudioOutput { Tv, Both, Pc }
+
 public static class QualityExtensions
 {
     public static int MaxLongEdge(this Quality q) => q switch { Quality.Smooth => 1280, Quality.Sharp => 2560, _ => 1920 };

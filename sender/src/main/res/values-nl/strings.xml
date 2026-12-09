@@ -16,8 +16,13 @@
     <string name="quality_smooth_desc">Tot 720p · 4 Mbit/s, voor zwakke wifi</string>
     <string name="quality_balanced_desc">Tot 1080p · 8 Mbit/s, aanbevolen</string>
     <string name="quality_sharp_desc">Tot 1440p · 16 Mbit/s, voor 5-GHz-wifi</string>
-    <string name="audio_title">Geluid versturen</string>
-    <string name="audio_desc">Geluid van media en games speelt af op de tv</string>
+    <string name="audio_title">Geluid op</string>
+    <string name="audio_tv">Tv</string>
+    <string name="audio_both">Beide</string>
+    <string name="audio_phone">Telefoon</string>
+    <string name="audio_tv_desc">Alleen de tv speelt het geluid af, de telefoon blijft stil</string>
+    <string name="audio_both_desc">Geluid op de tv en op de telefoon</string>
+    <string name="audio_phone_desc">Het geluid blijft op de telefoon, alleen het beeld gaat naar de tv</string>
     <string name="drm_hint">Let op: kopieerbeveiligde content (bijv. Netflix, Disney+) is zwart op de tv. Android blokkeert die bij elke schermopname, dus dit geldt voor alle spiegel-apps.</string>
     <string name="connecting_to">Verbinden met %1$s…</string>
     <string name="live">LIVE</string>
