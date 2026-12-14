@@ -19,6 +19,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private CastSession? _session;
     private CastStatus _status = new CastStatus.Idle();
     private string? _connectingName;
+    private VirtualMonitor? _virtualMonitor;
+    private const string ExtendScreen = "extend";
 
     public MainWindow() : this(AppSettings.Load(), demo: false) { }
 
@@ -109,6 +111,9 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         ManualGoButton.Content = Strings.Get("ManualGo");
         SettingsHeader.Text = Strings.Get("SectionSettings");
         ScreenLabel.Text = Strings.Get("Screen");
+        ExtendHintText.Text = Strings.Get("ExtendHint");
+        ExtendDriverText.Text = Strings.Get("ExtendDriverNeeded");
+        ExtendInstallButton.Content = Strings.Get("ExtendInstall");
         QualityLabel.Text = Strings.Get("Quality");
         QualitySmoothText.Text = Strings.Get("QualitySmooth");
         QualityBalancedText.Text = Strings.Get("QualityBalanced");
@@ -134,9 +139,10 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             if (s.Primary) label += $" ({Strings.Get("ScreenPrimary")})";
             ScreenBox.Items.Add(label);
         }
-        var index = screens.ToList().FindIndex(s => s.DeviceName == _settings.Screen);
+        ScreenBox.Items.Add(Strings.Get("ScreenExtend"));
+        var index = _settings.Screen == ExtendScreen ? screens.Count : screens.ToList().FindIndex(s => s.DeviceName == _settings.Screen);
         if (index < 0) index = Math.Max(0, screens.ToList().FindIndex(s => s.Primary));
-        ScreenBox.SelectedIndex = screens.Count > 0 ? index : -1;
+        ScreenBox.SelectedIndex = index;
     }
 
     // ---- State ----
@@ -221,16 +227,33 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         if (encoder == null) { SetStatus(new CastStatus.Failed(CastError.NoEncoder, "")); return; }
         if (_status is not CastStatus.Connecting || _connectingName != target.Name) return; // stopped meanwhile
 
-        var screen = _screens.ElementAtOrDefault(ScreenBox.SelectedIndex) ?? Screens.All()[0];
-        // Fastest first: scaled on the GPU and handed to the encoder without leaving video memory,
-        // then GPU scaling with a copy, then CPU scaling, then GDI. Unsupported ones are skipped, and
-        // the method that worked last time goes first.
         var captures = new List<(string Label, Func<ReceiverHello, Quality, CaptureSource> Make)>();
-        if (screen.DdaOutputIndex is int output)
+        if (IsExtendSelected)
+        {
+            if (!VirtualDisplayDriver.IsInstalled)
+            {
+                SetStatus(new CastStatus.Failed(CastError.CaptureFailed, Strings.Get("ExtendNoDriver")));
+                return;
+            }
+            // The virtual screen is plugged in once the TV has told its resolution (first capture
+            // attempt) and unplugged when the session ends.
+            var monitor = new VirtualMonitor();
+            _virtualMonitor = monitor;
             foreach (var path in Enum.GetValues<GpuPath>())
-                captures.Add((new DesktopDuplicationCapture(output, 0, 0, path).Label,
-                    (_, _) => new DesktopDuplicationCapture(output, screen.Width, screen.Height, path)));
-        captures.Add(("GDI", (_, _) => new GdiCapture(screen.X, screen.Y, screen.Width, screen.Height)));
+                captures.Add((new DesktopDuplicationCapture(0, 0, 0, path).Label, (hello, quality) =>
+                    monitor.Ensure(hello, quality) is { DdaOutputIndex: int o } s
+                        ? new DesktopDuplicationCapture(o, s.Width, s.Height, path)
+                        : new UnavailableCapture()));
+            captures.Add(("GDI", (hello, quality) =>
+            {
+                var s = monitor.Ensure(hello, quality);
+                return new GdiCapture(s.X, s.Y, s.Width, s.Height);
+            }));
+        }
+        else
+        {
+            AddScreenCaptures(captures, _screens.ElementAtOrDefault(ScreenBox.SelectedIndex) ?? Screens.All()[0]);
+        }
         var preferred = captures.FindIndex(c => c.Label == _settings.Capture);
         if (preferred > 0) captures.Insert(0, captures[preferred]);
         if (preferred > 0) captures.RemoveAt(preferred + 1);
@@ -241,7 +264,11 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         session.StatusChanged += s => Dispatcher.BeginInvoke(() =>
         {
             if (_session != session) return;
-            if (s is CastStatus.Idle or CastStatus.Failed) _session = null;
+            if (s is CastStatus.Idle or CastStatus.Failed)
+            {
+                _session = null;
+                ReleaseVirtualMonitor();
+            }
             if (s is CastStatus.Live live && live.Capture != _settings.Capture)
             {
                 _settings.Capture = live.Capture;
@@ -258,6 +285,27 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             SetStatus(s);
         });
         await session.StartAsync();
+    }
+
+    private bool IsExtendSelected => ScreenBox.SelectedIndex == _screens.Count;
+
+    private void ReleaseVirtualMonitor()
+    {
+        var monitor = _virtualMonitor;
+        _virtualMonitor = null;
+        if (monitor != null) Task.Run(monitor.Dispose);
+    }
+
+    private static void AddScreenCaptures(List<(string Label, Func<ReceiverHello, Quality, CaptureSource> Make)> captures, ScreenInfo screen)
+    {
+        // Fastest first: scaled on the GPU and handed to the encoder without leaving video memory,
+        // then GPU scaling with a copy, then CPU scaling, then GDI. Unsupported ones are skipped, and
+        // the method that worked last time goes first.
+        if (screen.DdaOutputIndex is int output)
+            foreach (var path in Enum.GetValues<GpuPath>())
+                captures.Add((new DesktopDuplicationCapture(output, 0, 0, path).Label,
+                    (_, _) => new DesktopDuplicationCapture(output, screen.Width, screen.Height, path)));
+        captures.Add(("GDI", (_, _) => new GdiCapture(screen.X, screen.Y, screen.Width, screen.Height)));
     }
 
     private void OnCastClick(object sender, RoutedEventArgs e)
@@ -302,6 +350,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         _connectingName = null;
         SetStatus(new CastStatus.Idle());
         session?.Stop();
+        ReleaseVirtualMonitor();
     }
 
     private void OnDismissError(object sender, RoutedEventArgs e) => SetStatus(new CastStatus.Idle());
@@ -366,14 +415,48 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private void OnScreenChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (_screens.ElementAtOrDefault(ScreenBox.SelectedIndex) is not { } screen) return;
-        _settings.Screen = screen.DeviceName;
+        UpdateExtendPanel();
+        var key = IsExtendSelected ? ExtendScreen : _screens.ElementAtOrDefault(ScreenBox.SelectedIndex)?.DeviceName;
+        if (key == null || key == _settings.Screen) return;
+        _settings.Screen = key;
         if (!_demo) _settings.Save();
+    }
+
+    private void UpdateExtendPanel()
+    {
+        var extend = ScreenBox.SelectedIndex >= 0 && IsExtendSelected;
+        ExtendPanel.Visibility = extend ? Visibility.Visible : Visibility.Collapsed;
+        DriverPanel.Visibility = extend && !_demo && !VirtualDisplayDriver.IsInstalled ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private async void OnInstallDriver(object sender, RoutedEventArgs e)
+    {
+        ExtendInstallButton.IsEnabled = false;
+        try
+        {
+            var progress = new Progress<string>(text => ExtendStatusText.Text = text); // created on the UI thread
+            await Task.Run(() => VirtualDisplayDriver.InstallAsync(progress));
+            ExtendStatusText.Text = Strings.Get("ExtendInstalled");
+        }
+        catch (OperationCanceledException)
+        {
+            ExtendStatusText.Text = Strings.Get("ExtendCancelled");
+        }
+        catch (Exception ex)
+        {
+            ExtendStatusText.Text = Strings.Format("ExtendInstallFailed", ex.Message);
+        }
+        finally
+        {
+            ExtendInstallButton.IsEnabled = true;
+            if (VirtualDisplayDriver.IsInstalled) DriverPanel.Visibility = Visibility.Collapsed;
+        }
     }
 
     protected override void OnClosed(EventArgs e)
     {
         _session?.Stop();
+        _virtualMonitor?.Dispose();
         _discovery?.Dispose();
         base.OnClosed(e);
     }

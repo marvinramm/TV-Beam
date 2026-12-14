@@ -77,6 +77,27 @@ public class ProtocolTests
         Assert.Equal((w, h), StreamSizing.Fit(sw, sh, q, tv));
     }
 
+    [Theory]
+    [InlineData(1920, 1080, Quality.Balanced, 1920, 1080)]
+    [InlineData(1920, 1080, Quality.Sharp, 1920, 1080)]   // never larger than the TV
+    [InlineData(3840, 2160, Quality.Sharp, 2560, 1440)]   // 4K TV: the preset caps it
+    [InlineData(3840, 2160, Quality.Balanced, 1920, 1080)]
+    [InlineData(1920, 1080, Quality.Smooth, 1280, 720)]
+    [InlineData(1366, 768, Quality.Balanced, 1280, 720)]  // HD-ready TV
+    public void PicksVirtualScreenModeForTheTv(int tvW, int tvH, Quality q, int w, int h)
+    {
+        var tv = new ReceiverHello("TV", tvW, tvH, 4096, 2304);
+        Assert.Equal((w, h), StreamSizing.VirtualScreenMode(tv, q));
+    }
+
+    [Fact]
+    public void StreamsTheVirtualScreenWithoutScaling()
+    {
+        var tv = new ReceiverHello("TV", 1920, 1080, 4096, 2304);
+        var mode = StreamSizing.VirtualScreenMode(tv, Quality.Balanced);
+        Assert.Equal(mode, StreamSizing.Fit(mode.Width, mode.Height, Quality.Balanced, tv));
+    }
+
     [Fact]
     public void RespectsTheDecoderLimit() =>
         Assert.Equal((1280, 720), StreamSizing.Fit(2560, 1440, Quality.Sharp, new ReceiverHello("TV", 1920, 1080, 1280, 720)));

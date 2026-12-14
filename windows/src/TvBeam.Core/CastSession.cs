@@ -68,6 +68,22 @@ public static class StreamSizing
         return (Even(sw * scale, maxW), Even(sh * scale, maxH));
     }
 
+    // Modes the virtual display driver offers out of the box (16:9), largest first.
+    private static readonly (int W, int H)[] VirtualModes = [(3840, 2160), (2560, 1440), (1920, 1080), (1600, 900), (1280, 720)];
+
+    /// <summary>
+    /// Resolution of the virtual extra screen: the largest preset that fits both the TV panel and
+    /// the quality preset, so the stream needs no scaling at all.
+    /// </summary>
+    public static (int Width, int Height) VirtualScreenMode(ReceiverHello tv, Quality quality)
+    {
+        var maxW = Math.Min(quality.MaxLongEdge(), tv.DisplayWidth > 0 ? tv.DisplayWidth : 1920);
+        var maxH = tv.DisplayHeight > 0 ? tv.DisplayHeight : 1080;
+        foreach (var (w, h) in VirtualModes)
+            if (w <= maxW && h <= maxH) return (w, h);
+        return VirtualModes[^1];
+    }
+
     /// <summary>Nearest even number (1079.4 → 1080), but never above the limit.</summary>
     private static int Even(double v, double max)
     {
@@ -156,7 +172,16 @@ public sealed class CastSession : IDisposable
         foreach (var makeCapture in _captures)
         {
             if (_cts.IsCancellationRequested) return;
-            var capture = makeCapture(hello, _quality);
+            CaptureSource capture;
+            try
+            {
+                capture = makeCapture(hello, _quality);
+            }
+            catch (Exception e)
+            {
+                lastError = e.Message; // e.g. the virtual screen could not be created
+                continue;
+            }
             if (!capture.Supports(_encoder)) continue;
             var (w, h) = StreamSizing.Fit(capture.Width, capture.Height, _quality, hello);
             var outcome = await RunVideoAsync(capture, new VideoSettings(w, h, Fps, _quality.Bitrate()), hello, connection);

@@ -26,6 +26,32 @@ public static partial class Screens
         return [new ScreenInfo(1, "", 0, 0, GetSystemMetrics(0), GetSystemMetrics(1), true, null)];
     }
 
+    /// <summary>LUID of the first graphics adapter (the one FFmpeg's ddagrab captures from).</summary>
+    public static long? FirstAdapterLuid()
+    {
+        try
+        {
+            var iid = typeof(IDXGIFactory1).GUID;
+            if (CreateDXGIFactory1(ref iid, out var factoryObject) != 0) return null;
+            var factory = (IDXGIFactory1)factoryObject;
+            try
+            {
+                if (factory.EnumAdapters1(0, out var adapter) != 0) return null;
+                try
+                {
+                    if (adapter.GetDesc1(out var desc) != 0) return null;
+                    return (long)desc.LuidHigh << 32 | desc.LuidLow;
+                }
+                finally { Marshal.ReleaseComObject(adapter); }
+            }
+            finally { Marshal.ReleaseComObject(factory); }
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
+
     private static List<ScreenInfo> EnumerateDxgi()
     {
         var iid = typeof(IDXGIFactory1).GUID;
@@ -88,6 +114,19 @@ public static partial class Screens
     {
         void SetPrivateData(); void SetPrivateDataInterface(); void GetPrivateData(); void GetParent();
         [PreserveSig] int EnumOutputs(uint index, out IDXGIOutput output);
+        void GetDesc(); void CheckInterfaceSupport();
+        [PreserveSig] int GetDesc1(out AdapterDesc1 desc);
+    }
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    private struct AdapterDesc1
+    {
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string Description;
+        public uint VendorId, DeviceId, SubSysId, Revision;
+        public nuint DedicatedVideoMemory, DedicatedSystemMemory, SharedSystemMemory;
+        public uint LuidLow;
+        public int LuidHigh;
+        public uint Flags;
     }
 
     [ComImport, Guid("ae02eedb-c735-4690-8d52-5a8dc20213aa"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]

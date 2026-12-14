@@ -25,6 +25,14 @@ public partial class App : Application
             Shutdown(Task.Run(SelfTestAsync).GetAwaiter().GetResult());
             return;
         }
+        if (args.Contains("--extend-test"))
+        {
+            // CI with the driver installed: plug in a virtual screen, capture it, unplug it.
+            // Exit code 0 = ok; details go to tvbeam-extend-test.log in %TEMP%.
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            Shutdown(Task.Run(ExtendTest.RunAsync).GetAwaiter().GetResult());
+            return;
+        }
         if (args.Contains("--audio-test"))
         {
             // Diagnostics for CI: 0 = per-app audio capture works, 5 = unavailable, 6 = failed to start.

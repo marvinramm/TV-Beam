@@ -60,6 +60,14 @@ public sealed record DesktopDuplicationCapture(int OutputIndex, int Width, int H
     };
 }
 
+/// <summary>Placeholder for a capture method that can't be used for this screen; it is skipped.</summary>
+public sealed record UnavailableCapture() : CaptureSource(16, 16)
+{
+    public override string Label => "-";
+    public override IEnumerable<string> InputArgs(int fps) => [];
+    public override bool Supports(EncoderProfile encoder) => false;
+}
+
 /// <summary>Windows GDI screen grab. Slower, but works everywhere (remote desktop, old drivers).</summary>
 public sealed record GdiCapture(int X, int Y, int Width, int Height) : CaptureSource(Width, Height)
 {

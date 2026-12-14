@@ -54,6 +54,23 @@ jobs:
           $exe = Get-ChildItem src/TvBeam.Desktop/bin/Release -Recurse -Filter "TV Beam.exe" | Select-Object -First 1
           $p = Start-Process -FilePath $exe.FullName -ArgumentList "--audio-test" -Wait -PassThru
           Write-Host "Audio test exit code: $($p.ExitCode) (0 = works, 5 = unavailable, 6 = start failed)"
+      - name: TV as an extra screen (installs the Parsec virtual display driver on the runner)
+        continue-on-error: true
+        run: |
+          $setup = "$env:RUNNER_TEMP\parsec-vdd-0.45.0.0.exe"
+          Invoke-WebRequest https://builds.parsec.app/vdd/parsec-vdd-0.45.0.0.exe -OutFile $setup
+          Write-Host "SHA256: $((Get-FileHash $setup -Algorithm SHA256).Hash)"
+          $sig = Get-AuthenticodeSignature $setup
+          Write-Host "Signature: $($sig.Status) / $($sig.SignerCertificate.Subject)"
+          $p = Start-Process -FilePath $setup -ArgumentList "/S" -Wait -PassThru
+          Write-Host "Setup exit code: $($p.ExitCode)"
+          Get-PnpDevice -Class Display | Format-Table -AutoSize Status, FriendlyName, InstanceId
+          $exe = Get-ChildItem src/TvBeam.Desktop/bin/Release -Recurse -Filter "TV Beam.exe" | Select-Object -First 1
+          $env:FFMPEG_PATH = "$env:RUNNER_TEMP\ffmpeg-test\ffmpeg.exe"
+          $t = Start-Process -FilePath $exe.FullName -ArgumentList "--extend-test" -Wait -PassThru
+          Get-Content "$env:TEMP\tvbeam-extend-test.log"
+          Write-Host "Extend test exit code: $($t.ExitCode) (0 = works)"
+          if ($t.ExitCode -ne 0) { exit 1 }
       - name: Render screenshots
         run: |
           $exe = Get-ChildItem src/TvBeam.Desktop/bin/Release -Recurse -Filter "TV Beam.exe" | Select-Object -First 1
