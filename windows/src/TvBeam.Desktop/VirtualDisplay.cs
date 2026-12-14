@@ -111,29 +111,89 @@ public sealed class VirtualMonitor : IDisposable
         }
     }
 
+    /// <summary>Step-by-step record of the last attempt, for troubleshooting.</summary>
+    public static string LogPath { get; } =
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "TV Beam", "extra-screen.log");
+
+    private readonly StringWriter _log = new();
+
+    private void Log(string line) => _log.WriteLine($"{DateTime.Now:HH:mm:ss.fff} {line}");
+
     private ScreenInfo Plug(ReceiverHello tv, Quality quality)
     {
+        try
+        {
+            return PlugLogged(tv, quality);
+        }
+        catch (Exception e)
+        {
+            Log($"Failed: {e.Message}");
+            foreach (var s in Screens.All()) Log($"Screen now: {s}");
+            throw;
+        }
+        finally
+        {
+            try
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(LogPath)!);
+                File.WriteAllText(LogPath, _log.ToString());
+            }
+            catch (IOException) { /* best effort */ }
+            catch (UnauthorizedAccessException) { /* best effort */ }
+        }
+    }
+
+    private ScreenInfo PlugLogged(ReceiverHello tv, Quality quality)
+    {
+        Log($"TV Beam {typeof(VirtualMonitor).Assembly.GetName().Version}, Windows {Environment.OSVersion.Version}, TV {tv.DisplayWidth}x{tv.DisplayHeight}, {quality}");
         var vdd = ParsecVdd.Open() ?? throw new InvalidOperationException(Strings.Get("ExtendNoDriver"));
         _vdd = vdd;
+        var version = vdd.Version;
+        Log($"Driver version: {version}");
         // Render the virtual screen on the GPU that FFmpeg's capture uses (the first adapter), so
         // it can be captured on the GPU.
-        if (Screens.FirstAdapterLuid() is { } luid) vdd.SetRenderAdapter(luid);
+        if (version >= 45 && Screens.FirstAdapterLuid() is { } luid) Log($"Render adapter {luid:X}: {vdd.SetRenderAdapter(luid)}");
 
-        var before = Screens.All().Select(s => s.DeviceName).ToHashSet();
+        var before = Screens.All();
+        foreach (var s in before) Log($"Screen before: {s}");
+        var names = before.Select(s => s.DeviceName).ToHashSet();
         _index = vdd.AddDisplay();
-        if (_index < 0) throw new InvalidOperationException(Strings.Get("ExtendFailed"));
+        Log($"Added display: index {_index}");
+        if (_index < 0) throw new InvalidOperationException($"{Strings.Get("ExtendFailed")}\n{LogPath}");
 
-        var screen = WaitFor(() => Screens.All().FirstOrDefault(s => !before.Contains(s.DeviceName)), TimeSpan.FromSeconds(10))
-            ?? throw new InvalidOperationException(Strings.Get("ExtendFailed"));
+        ScreenInfo? Added(bool requireOwnArea)
+        {
+            var all = Screens.All();
+            return all.FirstOrDefault(s => !names.Contains(s.DeviceName) && (!requireOwnArea || !all.Any(o => o != s && Overlaps(o, s))));
+        }
+
+        // Windows normally extends the desktop onto a new monitor, but it remembers the layout per
+        // set of monitors: after "Duplicate" or "PC screen only" (Win+P) the new screen would mirror
+        // the main one or stay dark. Then switch to "Extend", as Win+P would.
+        var screen = WaitFor(() => Added(true), TimeSpan.FromSeconds(4));
+        if (screen == null)
+        {
+            Log($"Not extended yet ({Added(false)?.ToString() ?? "not on the desktop"}), switching Windows to Extend");
+            Log($"SetDisplayConfig(Extend): {DisplayTopology.Extend()}");
+            screen = WaitFor(() => Added(true), TimeSpan.FromSeconds(8));
+        }
+        if (screen == null) throw new InvalidOperationException($"{Strings.Get("ExtendFailed")}\n{LogPath}");
+        Log($"Virtual screen: {screen}");
+
         var (w, h) = StreamSizing.VirtualScreenMode(tv, quality);
         if (screen.Width != w || screen.Height != h)
         {
-            DisplayMode.Set(screen.DeviceName, w, h, 60);
-            screen = WaitFor(() => Screens.All().FirstOrDefault(s => s.DeviceName == screen.DeviceName && s.Width == w && s.Height == h),
-                TimeSpan.FromSeconds(5)) ?? Screens.All().First(s => s.DeviceName == screen.DeviceName);
+            Log($"Set mode {w}x{h}: {DisplayMode.Set(screen.DeviceName, w, h, 60)}");
+            var name = screen.DeviceName;
+            screen = WaitFor(() => Screens.All().FirstOrDefault(s => s.DeviceName == name && s.Width == w && s.Height == h),
+                TimeSpan.FromSeconds(5)) ?? Screens.All().FirstOrDefault(s => s.DeviceName == name) ?? screen;
+            Log($"Virtual screen now: {screen}");
         }
         return screen;
     }
+
+    private static bool Overlaps(ScreenInfo a, ScreenInfo b) =>
+        a.X < b.X + b.Width && b.X < a.X + a.Width && a.Y < b.Y + b.Height && b.Y < a.Y + a.Height;
 
     private static ScreenInfo? WaitFor(Func<ScreenInfo?> find, TimeSpan timeout)
     {
@@ -168,14 +228,15 @@ public sealed class VirtualMonitor : IDisposable
 /// <summary>Sets a monitor's resolution (no admin rights needed).</summary>
 internal static class DisplayMode
 {
-    public static void Set(string deviceName, int width, int height, int hz)
+    /// <summary>Returns the DISP_CHANGE result (0 = done).</summary>
+    public static int Set(string deviceName, int width, int height, int hz)
     {
         var mode = new DevMode { Size = (ushort)Marshal.SizeOf<DevMode>(), DeviceName = "", FormName = "" };
         mode.PelsWidth = width;
         mode.PelsHeight = height;
         mode.DisplayFrequency = hz;
         mode.Fields = 0x80000 | 0x100000 | 0x400000; // DM_PELSWIDTH | DM_PELSHEIGHT | DM_DISPLAYFREQUENCY
-        ChangeDisplaySettingsExW(deviceName, ref mode, IntPtr.Zero, 0x1 /* CDS_UPDATEREGISTRY */, IntPtr.Zero);
+        return ChangeDisplaySettingsExW(deviceName, ref mode, IntPtr.Zero, 0x1 /* CDS_UPDATEREGISTRY */, IntPtr.Zero);
     }
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
@@ -195,6 +256,20 @@ internal static class DisplayMode
         public int BitsPerPel, PelsWidth, PelsHeight, DisplayFlags, DisplayFrequency;
         public int IcmMethod, IcmIntent, MediaType, DitherType, Reserved1, Reserved2, PanningWidth, PanningHeight;
     }
+}
+
+/// <summary>Switches the monitor layout like Win+P does (no admin rights needed).</summary>
+internal static class DisplayTopology
+{
+    private const uint Clone_ = 0x2, Extend_ = 0x4, Apply = 0x80;
+
+    /// <summary>Returns the Win32 result (0 = done).</summary>
+    public static int Extend() => SetDisplayConfig(0, IntPtr.Zero, 0, IntPtr.Zero, Apply | Extend_);
+
+    public static int Clone() => SetDisplayConfig(0, IntPtr.Zero, 0, IntPtr.Zero, Apply | Clone_);
+
+    [DllImport("user32.dll")]
+    private static extern int SetDisplayConfig(uint pathCount, IntPtr paths, uint modeCount, IntPtr modes, uint flags);
 }
 
 /// <summary>
@@ -251,12 +326,11 @@ internal sealed class ParsecVdd : IDisposable
     }
 
     /// <summary>Driver 0.45+: render the virtual displays on this GPU (LUID at bytes 1-8).</summary>
-    public void SetRenderAdapter(long luid)
+    public int SetRenderAdapter(long luid)
     {
-        if (Version < 45) return;
         var data = new byte[9];
         BitConverter.TryWriteBytes(data.AsSpan(1), luid);
-        Control(IoctlSetRenderAdapter, data);
+        return Control(IoctlSetRenderAdapter, data);
     }
 
     private int Control(uint code, byte[] input)

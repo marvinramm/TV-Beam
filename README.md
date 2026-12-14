@@ -212,6 +212,7 @@ The installer isn't code-signed. Click *More info → Run anyway*. Compare the f
 
 **Windows: the extra screen doesn't appear**
 - Click *Install driver* again; if Windows asks for a restart, restart.
+- TV Beam logs every attempt to `%APPDATA%\TV Beam\extra-screen.log`; attach it when reporting a problem.
 - *Settings → System → Display*: the extra screen should show up as a second monitor while casting. If Windows mirrors it instead, choose *Extend these displays*.
 
 **Windows: "No H.264 video encoder works on this PC"**

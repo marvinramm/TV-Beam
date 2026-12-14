@@ -7,7 +7,8 @@ namespace TvBeam.Desktop;
 /// <summary>
 /// End-to-end check of "TV as an extra screen" for CI (needs the Parsec VDD installed):
 /// plug in a virtual 1080p screen, capture it with the real FFmpeg pipeline, unplug it.
-/// Exit codes: 0 ok, 7 driver missing, 8 screen not added, 9 capture failed, 10 not removed, 11 installer rejected.
+/// Exit codes: 0 ok, 7 driver missing, 8 screen not added, 9 capture failed, 10 not removed, 11 installer rejected,
+/// 12 not extended after Windows remembered "Duplicate" for the TV screen.
 /// </summary>
 internal static class ExtendTest
 {
@@ -81,7 +82,41 @@ internal static class ExtendTest
         for (var i = 0; i < 25 && Screens.All().Any(s => s.DeviceName == screen.DeviceName); i++) await Task.Delay(200);
         var gone = !Screens.All().Any(s => s.DeviceName == screen.DeviceName);
         log.WriteLine($"Removed afterwards: {gone}");
-        return gone ? 0 : 10;
+        if (!gone) return 10;
+        return await RemembersDuplicateAsync(tv, log);
+    }
+
+    /// <summary>
+    /// Windows remembers the layout per set of monitors. Switch to "Duplicate" while the TV screen
+    /// is plugged in, unplug it, and check that the next cast still extends the desktop.
+    /// </summary>
+    private static async Task<int> RemembersDuplicateAsync(ReceiverHello tv, TextWriter log)
+    {
+        using (var monitor = new VirtualMonitor())
+        {
+            monitor.Ensure(tv, Quality.Balanced);
+            log.WriteLine($"Duplicate: {DisplayTopology.Clone()}");
+            await Task.Delay(2000);
+            foreach (var s in Screens.All()) log.WriteLine($"Screen while duplicated: {s}");
+        }
+        await Task.Delay(2000);
+        using (var monitor = new VirtualMonitor())
+        {
+            try
+            {
+                log.WriteLine($"Extended again: {monitor.Ensure(tv, Quality.Balanced)}");
+            }
+            catch (Exception e)
+            {
+                log.WriteLine($"Not extended again: {e.Message}");
+                return 12;
+            }
+            finally
+            {
+                log.WriteLine(File.ReadAllText(VirtualMonitor.LogPath));
+            }
+        }
+        return 0;
     }
 
     private static int Capture(string ffmpeg, EncoderProfile encoder, CaptureSource capture, TextWriter log)

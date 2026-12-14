@@ -1,0 +1,17 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- Same drawing as docs/logo.svg, scaled to stay inside the launcher's safe zone -->
+    <group android:scaleX="0.8" android:scaleY="0.8" android:pivotX="54" android:pivotY="54">
+        <!-- Screen -->
+        <path android:strokeColor="#FFFFFFFF" android:strokeWidth="7" android:strokeLineCap="round" android:strokeLineJoin="round"
+            android:fillColor="#00000000"
+            android:pathData="M25,40a7,7 0,0 1,7 -7H76a7,7 0,0 1,7 7V67a7,7 0,0 1,-7 7H62" />
+        <!-- Cast waves -->
+        <path android:strokeColor="#FFFFFFFF" android:strokeWidth="7" android:strokeLineCap="round"
+            android:fillColor="#00000000"
+            android:pathData="M29,61a13,13 0,0 1,13 13M29,49a25,25 0,0 1,25 25" />
+        <!-- Accent dot -->
+        <path android:fillColor="#FFFFFFFF"
+            android:pathData="M29,74m-4.6,0a4.6,4.6 0,1 1,9.2 0a4.6,4.6 0,1 1,-9.2 0" />
+    </group>
+</vector>

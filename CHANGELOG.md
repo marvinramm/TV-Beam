@@ -4,6 +4,14 @@ All notable changes to TV Beam are documented here. The format is based on [Keep
 
 ## [Unreleased]
 
+## [1.4.1] - 2026-12-14
+
+### Fixed
+- **Windows, TV as an extra screen:** if Windows remembered *Duplicate* or *PC screen only* for this set of monitors, the extra screen wasn't added ("Windows didn't add the extra screen"). TV Beam now switches Windows to *Extend*, like Win+P does. Each attempt is logged to `%APPDATA%\TV Beam\extra-screen.log`, and the error message names that file.
+
+### Changed
+- New logo in the style of the other apps (gradient tile, white screen with cast waves, yellow accent) for the phone app, TV app and banner, Windows app and README.
+
 ## [1.4.0] - 2026-12-14
 
 ### Added
@@ -85,7 +93,8 @@ First release.
 - English and German, following the system language (per-app language on Android 13+).
 - License: [PolyForm Noncommercial 1.0.0](LICENSE.md). Commercial use requires a prior agreement, see [COMMERCIAL.md](COMMERCIAL.md).
 
-[Unreleased]: ../../compare/v1.4.0...HEAD
+[Unreleased]: ../../compare/v1.4.1...HEAD
+[1.4.1]: ../../compare/v1.4.0...v1.4.1
 [1.4.0]: ../../compare/v1.3.0...v1.4.0
 [1.3.0]: ../../compare/v1.2.0...v1.3.0
 [1.2.0]: ../../compare/v1.1.1...v1.2.0
