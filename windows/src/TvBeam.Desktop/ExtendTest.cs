@@ -8,7 +8,7 @@ namespace TvBeam.Desktop;
 /// End-to-end check of "TV as an extra screen" for CI (needs the Parsec VDD installed):
 /// plug in a virtual 1080p screen, capture it with the real FFmpeg pipeline, unplug it.
 /// Exit codes: 0 ok, 7 driver missing, 8 screen not added, 9 capture failed, 10 not removed, 11 installer rejected,
-/// 12 not extended after Windows remembered "Duplicate" for the TV screen.
+/// 12 not extended after Windows remembered "Duplicate" or "PC screen only" for the TV screen.
 /// </summary>
 internal static class ExtendTest
 {
@@ -87,17 +87,25 @@ internal static class ExtendTest
     }
 
     /// <summary>
-    /// Windows remembers the layout per set of monitors. Switch to "Duplicate" while the TV screen
-    /// is plugged in, unplug it, and check that the next cast still extends the desktop.
+    /// Windows remembers the layout per set of monitors. Switch to "Duplicate" (or take the TV screen
+    /// off the desktop) while it is plugged in, unplug it, and check that the next cast still extends.
     /// </summary>
     private static async Task<int> RemembersDuplicateAsync(ReceiverHello tv, TextWriter log)
     {
         using (var monitor = new VirtualMonitor())
         {
-            monitor.Ensure(tv, Quality.Balanced);
-            log.WriteLine($"Duplicate: {DisplayTopology.Clone()}");
+            var screen = monitor.Ensure(tv, Quality.Balanced);
+            // Not every GPU can duplicate onto the virtual screen; "PC screen only" works everywhere.
+            var duplicate = DisplayTopology.Clone();
+            log.WriteLine($"Duplicate: {duplicate}");
+            if (duplicate != 0) log.WriteLine($"Disconnect the TV screen instead: {DisplayMode.Detach(screen.DeviceName)}");
             await Task.Delay(2000);
-            foreach (var s in Screens.All()) log.WriteLine($"Screen while duplicated: {s}");
+            foreach (var s in Screens.All()) log.WriteLine($"Screen meanwhile: {s}");
+            if (duplicate != 0 && Screens.All().Any(s => s.DeviceName == screen.DeviceName))
+            {
+                log.WriteLine("Could not take the TV screen off the desktop here");
+                return 12;
+            }
         }
         await Task.Delay(2000);
         using (var monitor = new VirtualMonitor())

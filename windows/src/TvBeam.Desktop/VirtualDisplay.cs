@@ -239,8 +239,20 @@ internal static class DisplayMode
         return ChangeDisplaySettingsExW(deviceName, ref mode, IntPtr.Zero, 0x1 /* CDS_UPDATEREGISTRY */, IntPtr.Zero);
     }
 
+    /// <summary>Takes a monitor off the desktop and saves that (like "Disconnect this display").</summary>
+    public static int Detach(string deviceName)
+    {
+        var mode = new DevMode { Size = (ushort)Marshal.SizeOf<DevMode>(), DeviceName = "", FormName = "" };
+        mode.Fields = 0x20 | 0x80000 | 0x100000; // DM_POSITION | DM_PELSWIDTH | DM_PELSHEIGHT, all 0
+        var result = ChangeDisplaySettingsExW(deviceName, ref mode, IntPtr.Zero, 0x1 | 0x10000000 /* UPDATEREGISTRY | NORESET */, IntPtr.Zero);
+        return result != 0 ? result : ChangeDisplaySettingsExW(null, IntPtr.Zero, IntPtr.Zero, 0, IntPtr.Zero);
+    }
+
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     private static extern int ChangeDisplaySettingsExW(string deviceName, ref DevMode mode, IntPtr hwnd, uint flags, IntPtr param);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern int ChangeDisplaySettingsExW(string? deviceName, IntPtr mode, IntPtr hwnd, uint flags, IntPtr param);
 
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
     private struct DevMode
