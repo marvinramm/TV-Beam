@@ -63,7 +63,7 @@
 ## Features
 
 - 📱 **Entire screen**: everything on your phone appears on the TV, including the home screen, apps, games and videos.
-- 💻 **Windows too**: the Windows app mirrors your PC (any monitor) to the same TV app, with sound. See [Windows app](#windows-app).
+- 💻 **Windows too**: the Windows app mirrors your PC (any monitor) to the same TV app, with sound, or turns the TV into an **extra screen** that extends your desktop. See [Windows app](#windows-app).
 - 🔊 **With sound, where you want it**: *Sound plays on* **TV** (the phone or PC stays silent), **Both**, or **Phone/PC** (only the picture goes to the TV).
 - 📡 **Local only**: phone and TV talk directly over your Wi-Fi. Nothing leaves your network.
 - ⚡ **Low latency**: hardware H.264 encoding at up to 60 fps and hardware decoding in low-latency mode. On a congested Wi-Fi, stale frames are dropped instead of building up delay.
@@ -133,6 +133,11 @@ The Windows app mirrors your PC screen, with sound, to the same TV app.
    - Windows SmartScreen may warn about an app from an unknown publisher, because the installer isn't code-signed. Click **More info → Run anyway**.
    - Prefer no installation? `TVBeam-Windows-Portable-x.y.z.exe` is the same app in a single file (~100 MB, unpacks itself on first start). Then allow TV Beam for **private networks** when Windows asks.
 2. Start **TV Beam**, pick the monitor, quality and sound in the settings, then click **Cast** next to your TV (or enter its IP address).
+
+**TV as an extra screen:** choose *TV as an extra screen (extends the desktop)* under *Screen*. While casting, the TV then behaves like a second monitor: drag windows onto it, the mouse moves across, and it uses exactly the TV's resolution (1920×1080 for a Full HD TV, so nothing is scaled). When you stop, the screen disappears again and its windows move back.
+- This uses the free [Parsec Virtual Display Driver](https://github.com/nomi-san/parsec-vdd) (signed, by Parsec). It is not included in TV Beam: the first time, click **Install driver**; TV Beam downloads the official installer from Parsec, checks its signature and installs it (Windows asks for permission once). After that no admin rights are needed.
+- If TV Beam closes unexpectedly, the driver removes the extra screen by itself within about a second.
+- To remove the driver: *Settings → Apps → Parsec Virtual Display Driver → Uninstall*.
 
 How it works: [FFmpeg](https://ffmpeg.org) (included) captures the screen on the GPU (Desktop Duplication), scales it to exactly the TV's resolution there and, with NVIDIA NVENC, AMD AMF or Intel Quick Sync, hands it to the hardware H.264 encoder without copying it through RAM. Fallbacks, tried in that order: GPU scaling with one copy, CPU scaling (Lanczos), GDI capture, and Windows' own Media Foundation encoder. The working combination is remembered. Sound is captured per app (WASAPI process loopback, Windows 10 2004+), so with *Sound plays on: TV* the PC speakers can be muted while the TV keeps the sound; they are unmuted when casting ends. With *Both*, the speaker output is captured (WASAPI loopback). The app speaks the same protocol as the phone, so the TV doesn't notice a difference.
 
@@ -204,6 +209,10 @@ Same causes as above. A firewall or a VPN on the phone can also block local conn
 
 **Windows: SmartScreen says "Windows protected your PC"**
 The installer isn't code-signed. Click *More info → Run anyway*. Compare the file with its `.sha256` from the release if you want to be sure it's unmodified.
+
+**Windows: the extra screen doesn't appear**
+- Click *Install driver* again; if Windows asks for a restart, restart.
+- *Settings → System → Display*: the extra screen should show up as a second monitor while casting. If Windows mirrors it instead, choose *Extend these displays*.
 
 **Windows: "No H.264 video encoder works on this PC"**
 Update the graphics driver. On Windows *N* editions, install the *Media Feature Pack* (Settings → Apps → Optional features).

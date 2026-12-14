@@ -67,6 +67,7 @@ jobs:
           Get-PnpDevice -Class Display | Format-Table -AutoSize Status, FriendlyName, InstanceId
           $exe = Get-ChildItem src/TvBeam.Desktop/bin/Release -Recurse -Filter "TV Beam.exe" | Select-Object -First 1
           $env:FFMPEG_PATH = "$env:RUNNER_TEMP\ffmpeg-test\ffmpeg.exe"
+          $env:TVBEAM_VDD_SETUP = $setup
           $t = Start-Process -FilePath $exe.FullName -ArgumentList "--extend-test" -Wait -PassThru
           Get-Content "$env:TEMP\tvbeam-extend-test.log"
           Write-Host "Extend test exit code: $($t.ExitCode) (0 = works)"

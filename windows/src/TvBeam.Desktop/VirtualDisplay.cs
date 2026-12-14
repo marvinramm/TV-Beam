@@ -21,8 +21,8 @@ public static class VirtualDisplayDriver
     public const string Version = "0.45.0.0";
     public const string DownloadUrl = "https://builds.parsec.app/vdd/parsec-vdd-0.45.0.0.exe";
 
-    /// <summary>SHA-256 of the official installer; null = rely on the signature check alone.</summary>
-    public static readonly string? InstallerSha256 = null;
+    /// <summary>SHA-256 of the official 0.45.0.0 installer (checked in CI); null = rely on the signature check alone.</summary>
+    public static readonly string? InstallerSha256 = "E23332448FDAF5AA017CB308DB5EF6855FAC526A7DED05D80C039404126D5362";
 
     public static bool IsInstalled => ParsecVdd.DevicePath() != null;
 

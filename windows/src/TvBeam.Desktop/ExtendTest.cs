@@ -7,7 +7,7 @@ namespace TvBeam.Desktop;
 /// <summary>
 /// End-to-end check of "TV as an extra screen" for CI (needs the Parsec VDD installed):
 /// plug in a virtual 1080p screen, capture it with the real FFmpeg pipeline, unplug it.
-/// Exit codes: 0 ok, 7 driver missing, 8 screen not added, 9 capture failed, 10 not removed.
+/// Exit codes: 0 ok, 7 driver missing, 8 screen not added, 9 capture failed, 10 not removed, 11 installer rejected.
 /// </summary>
 internal static class ExtendTest
 {
@@ -31,6 +31,11 @@ internal static class ExtendTest
 
     private static async Task<int> RunAsync(TextWriter log)
     {
+        if (Environment.GetEnvironmentVariable("TVBEAM_VDD_SETUP") is { Length: > 0 } setup)
+        {
+            try { VirtualDisplayDriver.Verify(setup); log.WriteLine("Installer verified: checksum and Parsec signature"); }
+            catch (Exception e) { log.WriteLine($"Installer rejected: {e.Message}"); return 11; }
+        }
         log.WriteLine($"Driver installed: {VirtualDisplayDriver.IsInstalled}");
         if (!VirtualDisplayDriver.IsInstalled) return 7;
         var before = Screens.All();

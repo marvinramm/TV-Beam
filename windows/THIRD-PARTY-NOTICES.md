@@ -14,6 +14,14 @@ from the build scripts and tags at https://github.com/BtbN/FFmpeg-Builds.
 You can use any other FFmpeg build (version 6.1 or newer; GPU scaling needs 8.0 or newer, older builds fall back to CPU scaling) by setting the environment variable
 `FFMPEG_PATH` to its `ffmpeg.exe`.
 
+## Parsec Virtual Display Driver (not included)
+
+For *TV as an extra screen*, TV Beam can download and install the Parsec Virtual Display Driver
+(© Parsec Cloud, Inc.) from `https://builds.parsec.app/vdd/` when you ask it to. The driver is
+not part of TV Beam and is installed under its own terms; it can be uninstalled in Windows'
+*Settings → Apps*. TV Beam controls it with the interface documented by
+[nomi-san/parsec-vdd](https://github.com/nomi-san/parsec-vdd) (MIT License, © 2023 Nguyen Duy).
+
 ## NAudio
 
 System audio capture uses [NAudio](https://github.com/naudio/NAudio), Copyright 2020 Mark Heath,

@@ -4,6 +4,12 @@ All notable changes to TV Beam are documented here. The format is based on [Keep
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-14
+
+### Added
+- **Windows: TV as an extra screen.** New option under *Screen*: *TV as an extra screen (extends the desktop)*. While casting, the TV behaves like a second monitor (drag windows onto it, the mouse moves across), in exactly the TV's resolution so nothing is scaled. It is plugged in when casting starts and removed when it ends, also if TV Beam closes unexpectedly.
+  - Uses the free, signed [Parsec Virtual Display Driver](https://github.com/nomi-san/parsec-vdd). It is not bundled: on first use TV Beam downloads the official installer from Parsec, verifies its checksum and Parsec's signature, and installs it after Windows asks for permission. Controlling it needs no admin rights.
+
 ## [1.3.0] - 2026-12-09
 
 ### Added
@@ -79,7 +85,8 @@ First release.
 - English and German, following the system language (per-app language on Android 13+).
 - License: [PolyForm Noncommercial 1.0.0](LICENSE.md). Commercial use requires a prior agreement, see [COMMERCIAL.md](COMMERCIAL.md).
 
-[Unreleased]: ../../compare/v1.3.0...HEAD
+[Unreleased]: ../../compare/v1.4.0...HEAD
+[1.4.0]: ../../compare/v1.3.0...v1.4.0
 [1.3.0]: ../../compare/v1.2.0...v1.3.0
 [1.2.0]: ../../compare/v1.1.1...v1.2.0
 [1.1.1]: ../../compare/v1.1.0...v1.1.1
