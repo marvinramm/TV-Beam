@@ -4,6 +4,11 @@ All notable changes to TV Beam are documented here. The format is based on [Keep
 
 ## [Unreleased]
 
+## [1.4.2] - 2026-12-14
+
+### Changed
+- Logo without the soft circle behind the screen.
+
 ## [1.4.1] - 2026-12-14
 
 ### Fixed
@@ -93,7 +98,8 @@ First release.
 - English and German, following the system language (per-app language on Android 13+).
 - License: [PolyForm Noncommercial 1.0.0](LICENSE.md). Commercial use requires a prior agreement, see [COMMERCIAL.md](COMMERCIAL.md).
 
-[Unreleased]: ../../compare/v1.4.1...HEAD
+[Unreleased]: ../../compare/v1.4.2...HEAD
+[1.4.2]: ../../compare/v1.4.1...v1.4.2
 [1.4.1]: ../../compare/v1.4.0...v1.4.1
 [1.4.0]: ../../compare/v1.3.0...v1.4.0
 [1.3.0]: ../../compare/v1.2.0...v1.3.0
