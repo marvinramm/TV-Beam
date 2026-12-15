@@ -14,8 +14,8 @@ android {
         applicationId = "app.tvbeam.receiver"
         minSdk = 26
         targetSdk = 36
-        versionCode = 8
-        versionName = "1.4.2"
+        versionCode = 9
+        versionName = "1.4.3"
     }
 
     androidResources {
