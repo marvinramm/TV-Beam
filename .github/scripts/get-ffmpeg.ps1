@@ -16,4 +16,11 @@ $bin = Get-ChildItem $tmp -Recurse -Filter ffmpeg.exe | Select-Object -First 1
 New-Item -ItemType Directory -Force $Destination | Out-Null
 Copy-Item (Join-Path $bin.DirectoryName "*.exe") $Destination
 Copy-Item (Join-Path $bin.Directory.Parent.FullName "LICENSE.txt") (Join-Path $Destination "FFMPEG-LICENSE.txt") -ErrorAction SilentlyContinue
-"$asset" | Set-Content (Join-Path $Destination "FFMPEG-VERSION.txt")
+# The LGPL wants the source of exactly the shipped version: name the commit and keep its source for the release.
+$line = (& $bin.FullName -hide_banner -version | Select-Object -First 1)
+if ($line -notmatch "version \S*-g([0-9a-f]{7,40})\b") { throw "No commit in the FFmpeg version: $line" }
+$commit = $Matches[1]
+"$asset", $line, "Source: https://github.com/FFmpeg/FFmpeg/tree/$commit" | Set-Content (Join-Path $Destination "FFMPEG-VERSION.txt")
+if ($Flavor -eq "lgpl") {
+    Invoke-WebRequest "https://github.com/FFmpeg/FFmpeg/archive/$commit.tar.gz" -OutFile (Join-Path $Destination "FFmpeg-source-$commit.tar.gz")
+}

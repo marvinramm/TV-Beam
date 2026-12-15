@@ -1,9 +1,11 @@
 package app.tvbeam.receiver
 
 import android.app.Activity
+import android.app.Dialog
 import android.graphics.drawable.BitmapDrawable
 import android.os.Bundle
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.SurfaceHolder
 import android.view.SurfaceView
 import android.view.View
@@ -26,6 +28,7 @@ class ReceiverActivity : Activity(), SurfaceHolder.Callback, ReceiverEngine.Call
     private lateinit var toast: TextView
 
     private var engine: ReceiverEngine? = null
+    private var licenses: Dialog? = null
 
     private val tvName: String by lazy { ReceiverEngine.defaultDeviceName(this) }
 
@@ -40,6 +43,16 @@ class ReceiverActivity : Activity(), SurfaceHolder.Callback, ReceiverEngine.Call
         toast = findViewById(R.id.toast)
         video.holder.addCallback(this)
         findViewById<TextView>(R.id.device_name).text = tvName
+    }
+
+    /** OK on the remote shows the licenses while the TV waits for a phone. */
+    override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean {
+        val ok = keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER
+        if (ok && idle.visibility == View.VISIBLE) {
+            licenses = showThirdPartyNotices(this)
+            return true
+        }
+        return super.onKeyUp(keyCode, event)
     }
 
     override fun onStart() {
@@ -57,6 +70,7 @@ class ReceiverActivity : Activity(), SurfaceHolder.Callback, ReceiverEngine.Call
     }
 
     override fun onStop() {
+        licenses?.dismiss()
         engine?.callback = null
         engine?.stop()
         engine = null
@@ -93,6 +107,7 @@ class ReceiverActivity : Activity(), SurfaceHolder.Callback, ReceiverEngine.Call
     }
 
     override fun onClientConnected(name: String) {
+        licenses?.dismiss()
         status.text = getString(R.string.waiting_for_image, name)
         toast.text = getString(R.string.connected_to, name)
     }

@@ -25,11 +25,15 @@ If the wire protocol changes incompatibly, bump `Proto.VERSION` in `protocol/` a
 
 Android only installs an update if it is signed with the **same key** as the installed version.
 
-**Default:** All builds (debug, release, local and on GitHub Actions) are signed with the project key `signing/tvbeam-shared.keystore`. This way every build can be installed as an update of every other build.
+| Build | Key |
+|---|---|
+| Official releases (release workflow in this repository) | private release key from the repository secrets. The workflow **fails** if the secrets are missing, so no release is ever signed with the public key. |
+| Local builds on the maintainer's machine | the same private key, read from `~/.tvbeam/signing.properties` (never committed) |
+| Everyone else (forks, CI builds, development) | the public development key `signing/tvbeam-shared.keystore` (password `android`) |
 
-> ⚠️ This key is stored in the repository with the default password `android`. Anyone with access to the repository can sign an APK that Android accepts as an update of TV Beam. For personal use that's fine. If you distribute the app more widely, switch to your own key.
+The development key is public on purpose, like Android's debug key: builds signed with it can't replace the official app.
 
-### Using your own key (optional)
+### Creating the private key (once)
 
 ```bash
 keytool -genkeypair -v -keystore tvbeam-release.jks -alias tvbeam \
@@ -42,13 +46,24 @@ Create these repository secrets under *GitHub → Settings → Secrets and varia
 | Secret | Value |
 |---|---|
 | `TVBEAM_KEYSTORE_BASE64` | Base64 output from above |
-| `TVBEAM_KEYSTORE_PASSWORD` | Keystore password |
+| `TVBEAM_KEYSTORE_PASSWORD` | keystore password |
 | `TVBEAM_KEY_ALIAS` | `tvbeam` |
-| `TVBEAM_KEY_PASSWORD` | Key password |
+| `TVBEAM_KEY_PASSWORD` | key password |
 
-From then on the release workflow signs with your key. **Important:** switching keys requires uninstalling the old apps once. Keep the `.jks` file and passwords safe. Without them, no further updates are possible.
+Keep the `.jks` file and its passwords safe, e.g. in a password manager. **Without them, no further updates of the installed app are possible.**
 
-To sign locally with the same key, set the environment variables `TVBEAM_KEYSTORE_FILE`, `TVBEAM_KEYSTORE_PASSWORD`, `TVBEAM_KEY_ALIAS` and `TVBEAM_KEY_PASSWORD`.
+### Local signing
+
+`~/.tvbeam/signing.properties`:
+
+```properties
+storeFile=tvbeam-release.jks
+storePassword=…
+keyAlias=tvbeam
+keyPassword=…
+```
+
+`storeFile` is relative to that folder. Alternatively set the environment variables `TVBEAM_KEYSTORE_FILE`, `TVBEAM_KEYSTORE_PASSWORD`, `TVBEAM_KEY_ALIAS` and `TVBEAM_KEY_PASSWORD`, which take precedence.
 
 ## Windows app
 

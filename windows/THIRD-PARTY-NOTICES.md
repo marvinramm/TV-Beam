@@ -8,9 +8,12 @@ The `ffmpeg.exe` included in the Windows installer and portable exe is an unmodi
 `FFMPEG-VERSION.txt`, its license in `FFMPEG-LICENSE.txt`; the *Licenses* link in the app opens
 the folder with these files).
 
-FFmpeg is licensed under the GNU Lesser General Public License, version 2.1 or later.
-The source code is available at https://ffmpeg.org/download.html and, for the exact build,
-from the build scripts and tags at https://github.com/BtbN/FFmpeg-Builds.
+FFmpeg itself is licensed under the GNU Lesser General Public License, version 2.1 or later. This
+build was configured with `--enable-version3`, so the **LGPL version 3** applies to `ffmpeg.exe`.
+The source code of exactly this FFmpeg version is attached to the same
+[release](https://github.com/marvinramm/TV-Beam/releases) as `FFmpeg-source-<commit>.tar.gz`; the
+commit is named in `FFMPEG-VERSION.txt`. The build scripts and the versions of the libraries built
+into it are at https://github.com/BtbN/FFmpeg-Builds.
 You can use any other FFmpeg build (version 6.1 or newer; GPU scaling needs 8.0 or newer, older builds fall back to CPU scaling) by setting the environment variable
 `FFMPEG_PATH` to its `ffmpeg.exe`.
 

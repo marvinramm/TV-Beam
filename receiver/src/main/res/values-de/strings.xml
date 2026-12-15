@@ -7,4 +7,6 @@
     <string name="no_network">Kein Netzwerk gefunden</string>
     <string name="server_error">Empfang nicht möglich: %1$s</string>
     <string name="qr_hint">Fernseher wird nicht gefunden? Scanne diesen Code mit der TV-Beam-App auf deinem Handy.</string>
+    <string name="open_source_licenses">Open-Source-Lizenzen</string>
+    <string name="open_source_licenses_hint">OK drücken für Open-Source-Lizenzen</string>
 </resources>

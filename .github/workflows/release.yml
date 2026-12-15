@@ -43,7 +43,7 @@ jobs:
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
 
-      # Optional: own release key via repository secrets (see docs/RELEASE.md).
+      # Official releases need the private key from the repository secrets (see docs/RELEASE.md).
       - name: Set up signing key
         env:
           KEYSTORE_BASE64: ${{ secrets.TVBEAM_KEYSTORE_BASE64 }}
@@ -52,8 +52,11 @@ jobs:
             echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
             echo "TVBEAM_KEYSTORE_FILE=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
             echo "Using own release key."
+          elif [ "$GITHUB_REPOSITORY" = "marvinramm/TV-Beam" ]; then
+            echo "::error::TVBEAM_KEYSTORE_BASE64 is missing - official releases must be signed with the private key."
+            exit 1
           else
-            echo "No secret set - using the shared project key from signing/."
+            echo "No secret set - using the shared project key from signing/ (fork build)."
           fi
 
       - name: Build release APKs
@@ -95,6 +98,8 @@ jobs:
         run: dotnet test -c Release
       - name: Build, install, self-test and uninstall the packages
         run: .github/scripts/build-windows-packages.ps1 -Version $env:VERSION -FfmpegDir "$env:RUNNER_TEMP\ffmpeg-ship" -OutDir out
+      - name: Source code of the shipped FFmpeg (LGPL)
+        run: Copy-Item "$env:RUNNER_TEMP\ffmpeg-ship\FFmpeg-source-*.tar.gz" out
       - uses: actions/upload-artifact@v4
         with:
           name: windows
@@ -134,4 +139,5 @@ jobs:
           files: |
             out/*.apk
             out/*.exe
+            out/*.tar.gz
             out/*.sha256

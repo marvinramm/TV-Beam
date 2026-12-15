@@ -56,6 +56,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -67,6 +68,7 @@ import app.tvbeam.sender.CastStatus
 import app.tvbeam.sender.CastTarget
 import app.tvbeam.sender.Quality
 import app.tvbeam.sender.R
+import app.tvbeam.sender.showThirdPartyNotices
 
 @Composable
 fun MainScreen(
@@ -126,6 +128,10 @@ fun MainScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
                 )
+            }
+            item {
+                val context = LocalContext.current
+                TextButton(onClick = { showThirdPartyNotices(context) }) { Text(stringResource(R.string.open_source_licenses)) }
             }
         }
     }

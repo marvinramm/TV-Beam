@@ -92,6 +92,14 @@
                 android:textColor="#FFFFFFFF"
                 android:textSize="16sp" />
         </LinearLayout>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="@string/open_source_licenses_hint"
+            android:textColor="#80FFFFFF"
+            android:textSize="14sp" />
     </LinearLayout>
 
     <!-- Fallback when automatic discovery is blocked by the network: scan with the phone app. -->

@@ -44,4 +44,5 @@
     <string name="scan_qr">QR-code op de tv scannen</string>
     <string name="qr_invalid">Deze QR-code is niet van TV Beam.</string>
     <string name="qr_unavailable">De QR-scanner is niet beschikbaar op deze telefoon. Voer het IP-adres in.</string>
+    <string name="open_source_licenses">Opensourcelicenties</string>
 </resources>

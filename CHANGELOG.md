@@ -4,6 +4,13 @@ All notable changes to TV Beam are documented here. The format is based on [Keep
 
 ## [Unreleased]
 
+### Added
+- **Open-source licenses:** at the bottom of the phone app, and with OK on the idle screen of the TV app. They are included in the APKs, so this works offline.
+- **Windows:** releases include the source code of the shipped FFmpeg version, as the LGPL requires.
+
+### Security
+- **Android:** releases are signed with a private key stored as GitHub secrets. Until 1.4.2 they used the public key from this repository. **Uninstall the phone and TV app once before installing the next version.**
+
 ## [1.4.2] - 2026-12-14
 
 ### Changed

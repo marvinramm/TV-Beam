@@ -7,4 +7,6 @@
     <string name="no_network">No se encontró ninguna red</string>
     <string name="server_error">No se puede recibir: %1$s</string>
     <string name="qr_hint">¿No aparece el televisor? Escanea este código con la app TV Beam de tu móvil.</string>
+    <string name="open_source_licenses">Licencias de código abierto</string>
+    <string name="open_source_licenses_hint">Pulsa OK para ver las licencias de código abierto</string>
 </resources>

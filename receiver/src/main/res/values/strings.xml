@@ -8,4 +8,6 @@
     <string name="no_network">No network found</string>
     <string name="server_error">Can\'t receive: %1$s</string>
     <string name="qr_hint">Discovery not working? Scan this code with the TV Beam app on your phone.</string>
+    <string name="open_source_licenses">Open-source licenses</string>
+    <string name="open_source_licenses_hint">Press OK for open-source licenses</string>
 </resources>

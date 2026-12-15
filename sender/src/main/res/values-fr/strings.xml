@@ -44,4 +44,5 @@
     <string name="scan_qr">Scanner le QR code du téléviseur</string>
     <string name="qr_invalid">Ce QR code ne provient pas de TV Beam.</string>
     <string name="qr_unavailable">Le scanner de QR codes n’est pas disponible sur ce téléphone. Saisissez plutôt l’adresse IP.</string>
+    <string name="open_source_licenses">Licences open source</string>
 </resources>
