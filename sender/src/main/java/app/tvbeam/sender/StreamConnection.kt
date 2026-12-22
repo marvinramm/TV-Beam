@@ -81,8 +81,15 @@ class StreamConnection(private val host: String, private val port: Int) : Closea
         }
         if (queuedVideoBytes.get() > MAX_QUEUED_VIDEO_BYTES) {
             // Network can't keep up: throw away the backlog and resync with a key frame.
-            queue.filter { it.type == Proto.T_VIDEO_FRAME }.forEach { stale ->
-                if (queue.removeFirstOccurrence(stale)) queuedVideoBytes.addAndGet(-stale.length.toLong())
+            // Also drop stale audio so fresh audio arrives in sync with the new key frame
+            // and the audio packet counter doesn't block new audio from being queued.
+            queue.filter { it.type == Proto.T_VIDEO_FRAME || it.type == Proto.T_AUDIO_DATA }.forEach { stale ->
+                if (queue.removeFirstOccurrence(stale)) {
+                    when (stale.type) {
+                        Proto.T_VIDEO_FRAME -> queuedVideoBytes.addAndGet(-stale.length.toLong())
+                        Proto.T_AUDIO_DATA -> queuedAudioPackets.decrementAndGet()
+                    }
+                }
             }
             if (!packet.isKeyFrame) {
                 dropUntilKeyFrame = true

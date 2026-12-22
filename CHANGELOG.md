@@ -4,6 +4,13 @@ All notable changes to TV Beam are documented here. The format is based on [Keep
 
 ## [Unreleased]
 
+## [1.4.4] - 2026-12-22
+
+### Fixed
+- **Phone: sound no longer drops out mid-session.** The audio capture thread used to die permanently on a single transient error (audio route change, Bluetooth connect/disconnect, audio server hiccup). It now retries for up to one second before giving up, so brief glitches no longer kill the sound for the rest of the cast.
+- **Phone: sound recovers faster after Wi-Fi congestion.** When the network can't keep up and queued video frames are discarded, stale audio packets that were stuck behind the video are now discarded too. Fresh audio arrives in sync with the new picture instead of being blocked by old audio filling the queue.
+- **TV: fewer audio glitches on a choppy connection.** The receiver used to pause and flush its audio track after just 200 ms without data, then had to rebuffer before playing again. It now stays in play state for up to one second (the hardware produces silence on its own), so brief Wi-Fi hiccups don't cause repeated stop/start cycles.
+
 ## [1.4.3] - 2026-12-15
 
 ### Added
@@ -107,7 +114,8 @@ First release.
 - English and German, following the system language (per-app language on Android 13+).
 - License: [PolyForm Noncommercial 1.0.0](LICENSE.md). Commercial use requires a prior agreement, see [COMMERCIAL.md](COMMERCIAL.md).
 
-[Unreleased]: ../../compare/v1.4.3...HEAD
+[Unreleased]: ../../compare/v1.4.4...HEAD
+[1.4.4]: ../../compare/v1.4.3...v1.4.4
 [1.4.3]: ../../compare/v1.4.2...v1.4.3
 [1.4.2]: ../../compare/v1.4.1...v1.4.2
 [1.4.1]: ../../compare/v1.4.0...v1.4.1

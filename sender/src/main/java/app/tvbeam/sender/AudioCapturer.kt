@@ -6,6 +6,7 @@ import android.media.AudioFormat
 import android.media.AudioPlaybackCaptureConfiguration
 import android.media.AudioRecord
 import android.media.projection.MediaProjection
+import android.util.Log
 import app.tvbeam.protocol.AudioConfig
 import app.tvbeam.protocol.Packet
 import app.tvbeam.protocol.Proto
@@ -50,11 +51,27 @@ class AudioCapturer(projection: MediaProjection, private val onPacket: (Packet) 
         record.startRecording()
         onPacket(Packet(Proto.T_AUDIO_CONFIG, 0, 0, AudioConfig(SAMPLE_RATE, 2).encode()))
         worker = thread(name = "tvbeam-audio") {
+            var consecutiveErrors = 0
             while (running) {
                 val chunk = ByteArray(CHUNK_BYTES)
                 val read = record.read(chunk, 0, chunk.size)
-                if (read > 0) onPacket(Packet(Proto.T_AUDIO_DATA, 0, 0, chunk, read))
-                else if (read < 0) break
+                when {
+                    read > 0 -> {
+                        consecutiveErrors = 0
+                        onPacket(Packet(Proto.T_AUDIO_DATA, 0, 0, chunk, read))
+                    }
+                    read == 0 -> Unit // empty buffer, try again immediately
+                    else -> {
+                        // Transient error (audio route change, BT connect/disconnect, audio server
+                        // restart): back off briefly and retry. Give up after ~1 s of continuous
+                        // errors so a permanent failure doesn't spin.
+                        if (++consecutiveErrors > MAX_RETRIES) {
+                            Log.w(TAG, "Audio capture gave up after $MAX_RETRIES consecutive errors (last=$read)")
+                            break
+                        }
+                        Thread.sleep(10)
+                    }
+                }
             }
         }
     }
@@ -67,7 +84,9 @@ class AudioCapturer(projection: MediaProjection, private val onPacket: (Packet) 
     }
 
     private companion object {
+        const val TAG = "AudioCapturer"
         const val SAMPLE_RATE = 48_000
         const val CHUNK_BYTES = SAMPLE_RATE / 100 * 2 * 2 // 10 ms, stereo, 16 bit
+        const val MAX_RETRIES = 100 // ~1 s at 10 ms sleep
     }
 }

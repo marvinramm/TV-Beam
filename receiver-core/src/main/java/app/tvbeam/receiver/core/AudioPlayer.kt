@@ -59,6 +59,7 @@ class AudioPlayer(config: AudioConfig) {
 
     private fun playLoopInner() {
         var playing = false
+        var silentPolls = 0
         while (running) {
             if (!playing) {
                 if (queue.size < PREBUFFER_CHUNKS) {
@@ -67,16 +68,24 @@ class AudioPlayer(config: AudioConfig) {
                 }
                 track.play()
                 playing = true
+                silentPolls = 0
             }
             while (queue.size > TARGET_MAX_CHUNKS) queue.poll()
-            val chunk = queue.poll(200, TimeUnit.MILLISECONDS)
+            val chunk = queue.poll(100, TimeUnit.MILLISECONDS)
             if (chunk == null) {
-                // Nothing playing on the phone: pause and re-prebuffer when audio comes back.
-                track.pause()
-                track.flush()
-                playing = false
+                // Nothing arrived for 100 ms. Brief hiccups (Wi-Fi jitter, sender congestion) are
+                // common: stay in play state so the AudioTrack produces silence on its own and audio
+                // resumes instantly once packets arrive. Only pause after a longer gap so we don't
+                // keep an AudioTrack session open for a phone that stopped sending.
+                if (++silentPolls >= PAUSE_AFTER_SILENT_POLLS) {
+                    track.pause()
+                    track.flush()
+                    playing = false
+                    silentPolls = 0
+                }
                 continue
             }
+            silentPolls = 0
             track.write(chunk, 0, chunk.size)
         }
     }
@@ -93,5 +102,6 @@ class AudioPlayer(config: AudioConfig) {
         const val MAX_CHUNKS = 50 // 10 ms each
         const val PREBUFFER_CHUNKS = 3
         const val TARGET_MAX_CHUNKS = 8
+        const val PAUSE_AFTER_SILENT_POLLS = 10 // 10 × 100 ms = 1 s without audio before pausing
     }
 }
