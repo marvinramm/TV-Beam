@@ -1,6 +1,6 @@
 # Creating a release
 
-Releases are built by GitHub Actions (`.github/workflows/release.yml`). Each release contains two APKs, `TVBeam-Phone-x.y.z.apk` and `TVBeam-TV-x.y.z.apk`, plus the Windows app as installer `TVBeam-Windows-Setup-x.y.z.exe` and as portable single exe `TVBeam-Windows-Portable-x.y.z.exe`.
+Releases are built by GitHub Actions (`.github/workflows/release.yml`). Each release contains two APKs, `TVBeam-Phone-x.y.z.apk` and `TVBeam-TV-x.y.z.apk`, plus the Windows app as installer `TVBeam-Windows-Setup-x.y.z.exe` and as portable single exe `TVBeam-Windows-Portable-x.y.z.exe`. The Linux app has no download: NixOS builds it from the tagged source (`flake.nix`).
 
 ## Steps
 
@@ -8,6 +8,7 @@ Releases are built by GitHub Actions (`.github/workflows/release.yml`). Each rel
    - `versionCode` must be **higher** than in the previous release, otherwise Android rejects the update.
    - `versionName` is the displayed version, e.g. `1.1.0`. Keep both apps on the same version, since they speak the same protocol.
    - Also set `<Version>` in `windows/Directory.Build.props` (the release workflow passes the tag version to the Windows build anyway).
+   - And the Linux app: `VERSION` in `linux/tvbeam/__init__.py`, `version-name` in `linux/extension/metadata.json` and the version in the install instructions of `README.md`. The release workflow stops if one of them is wrong.
 2. In `CHANGELOG.md`, rename `## [Unreleased]` to `## [1.1.0] - YYYY-MM-DD` (or add that section). It becomes the release notes automatically.
 3. Commit and push to `main`.
 4. Start the release, either way works:
@@ -64,6 +65,12 @@ keyPassword=…
 ```
 
 `storeFile` is relative to that folder. Alternatively set the environment variables `TVBEAM_KEYSTORE_FILE`, `TVBEAM_KEYSTORE_PASSWORD`, `TVBEAM_KEY_ALIAS` and `TVBEAM_KEY_PASSWORD`, which take precedence.
+
+## Linux app
+
+`nix build` packages it and runs the unit tests. The *Build* workflow also casts a real GNOME desktop to a stand-in for the TV between two virtual machines (`linux/nix/test.nix`).
+
+The app depends on GNOME's internals, so every GNOME version has to be tested before it is allowed. For a new NixOS release: change `nixpkgs` in `flake.nix`, run `nix flake update` and `nix build .#checks.x86_64-linux.desktop -L`, look at the screenshots in `result/`, then add the GNOME version to `shell-version` in `linux/extension/metadata.json`.
 
 ## Windows app
 

@@ -4,6 +4,13 @@ All notable changes to TV Beam are documented here. The format is based on [Keep
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-24
+
+### Added
+- **Linux app for NixOS with GNOME 51.** TV Beam sits in the quick settings menu: one click casts to the last TV, the arrow opens the list of TVs and the settings. It mirrors a monitor or adds the TV as an extra screen, sends the sound to the TV, to both or not at all, and has the same three quality levels as the other apps. Installed as a flake with a NixOS module, see [Linux app](README.md). The command `tv-beam` does the same from a terminal or a keyboard shortcut.
+
+The phone, TV and Windows apps work as in 1.4.4.
+
 ## [1.4.4] - 2026-12-22
 
 ### Fixed
@@ -114,7 +121,8 @@ First release.
 - English and German, following the system language (per-app language on Android 13+).
 - License: [PolyForm Noncommercial 1.0.0](LICENSE.md). Commercial use requires a prior agreement, see [COMMERCIAL.md](COMMERCIAL.md).
 
-[Unreleased]: ../../compare/v1.4.4...HEAD
+[Unreleased]: ../../compare/v1.5.0...HEAD
+[1.5.0]: ../../compare/v1.4.4...v1.5.0
 [1.4.4]: ../../compare/v1.4.3...v1.4.4
 [1.4.3]: ../../compare/v1.4.2...v1.4.3
 [1.4.2]: ../../compare/v1.4.1...v1.4.2

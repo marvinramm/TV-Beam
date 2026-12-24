@@ -31,6 +31,13 @@ jobs:
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
           echo "Release $TAG"
+      # NixOS builds the Linux app from the tag, so these have to be right in the source.
+      - name: Check the version of the Linux app
+        run: |
+          V="${{ steps.v.outputs.version }}"
+          grep -qx "VERSION = \"$V\"" linux/tvbeam/__init__.py
+          [ "$(jq -r '.["version-name"]' linux/extension/metadata.json)" = "$V" ]
+          grep -qF "github:marvinramm/TV-Beam/v$V" README.md
 
   android:
     needs: version
@@ -107,8 +114,17 @@ jobs:
           name: windows
           path: out/*
 
+  linux:
+    needs: version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: cachix/install-nix-action@v32
+      - name: Build and unit tests
+        run: nix build -L
+
   release:
-    needs: [version, android, windows]
+    needs: [version, android, windows, linux]
     runs-on: ubuntu-latest
     env:
       TAG: ${{ needs.version.outputs.tag }}

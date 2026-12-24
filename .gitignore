@@ -10,3 +10,8 @@ build/
 *.keystore
 *.jks
 !signing/tvbeam-shared.keystore
+
+# nix build
+/result
+/result-*
+__pycache__/

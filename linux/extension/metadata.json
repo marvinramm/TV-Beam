@@ -1,0 +1,8 @@
+{
+  "uuid": "tv-beam@marvinramm.github.io",
+  "name": "TV Beam",
+  "description": "Mirror your screen, with sound, to TV Beam on your Google TV, right from the quick settings menu.",
+  "url": "https://github.com/marvinramm/TV-Beam",
+  "shell-version": ["51"],
+  "version-name": "1.5.0"
+}
