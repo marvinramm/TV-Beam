@@ -4,6 +4,13 @@ All notable changes to TV Beam are documented here. The format is based on [Keep
 
 ## [Unreleased]
 
+## [1.6.2] - 2026-12-25
+
+### Fixed
+- **Linux:** the picture on the TV froze when a setting was changed while casting, for example from the main screen to *TV as an extra screen*. TV Beam now waits 5 seconds before it casts to the same TV again.
+
+The phone, TV and Windows apps work as in 1.6.1.
+
 ## [1.6.1] - 2026-12-25
 
 ### Fixed
@@ -144,7 +151,8 @@ First release.
 - English and German, following the system language (per-app language on Android 13+).
 - License: [PolyForm Noncommercial 1.0.0](LICENSE.md). Commercial use requires a prior agreement, see [COMMERCIAL.md](COMMERCIAL.md).
 
-[Unreleased]: ../../compare/v1.6.1...HEAD
+[Unreleased]: ../../compare/v1.6.2...HEAD
+[1.6.2]: ../../compare/v1.6.1...v1.6.2
 [1.6.1]: ../../compare/v1.6.0...v1.6.1
 [1.6.0]: ../../compare/v1.5.0...v1.6.0
 [1.5.0]: ../../compare/v1.4.4...v1.5.0

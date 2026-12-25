@@ -192,7 +192,7 @@ On KDE Plasma, skip steps 3 and 4 and open **TV Beam** from the application laun
 1. Add TV Beam to the inputs of your `flake.nix`:
    ```nix
    inputs.tv-beam = {
-     url = "github:marvinramm/TV-Beam/v1.6.1";
+     url = "github:marvinramm/TV-Beam/v1.6.2";
      inputs.nixpkgs.follows = "nixpkgs"; # uses the packages you already have
    };
    ```
@@ -254,7 +254,7 @@ Closing the window leaves the icon in the system tray, where you can start and s
 | **Picture quality** | *Smooth* (720p), *Balanced* (1080p) or *Maximum* (1440p) |
 | **Sound plays on** | *TV*: the PC is silent. *Both*: TV and PC. *PC*: only the picture goes to the TV. |
 
-You can change settings while casting. The picture is then gone for a moment.
+You can change settings while casting. The picture is then gone for about 6 seconds, because some TVs need a pause between two casts.
 
 **Command line**, for example for keyboard shortcuts:
 

@@ -5,6 +5,7 @@ D-Bus starts it on demand, and it quits by itself when it has nothing to do.
 
 import logging
 import signal
+import time
 from pathlib import Path
 
 from gi.repository import Gio, GLib
@@ -26,6 +27,9 @@ PATH = "/app/tvbeam/TvBeam"
 INTERFACE = "app.tvbeam.TvBeam1"
 SEARCH_S = 30
 QUIT_AFTER_S = 60
+# When a cast starts right after the last one, a real TV shows the first picture and then freezes.
+# With this pause, it was fine.
+PAUSE_BETWEEN_CASTS_S = 5
 
 XML = f"""
 <node>
@@ -80,6 +84,8 @@ class Service:
         self._bus = None
         self._mutter = self._has_extra_screen = False
         self._session = None
+        self._started = False  # the session has contacted the TV
+        self._last_end = ("", 0.0)  # address of the TV and time
         self._state, self._error, self._tv = "idle", "", None
         self._devices = DeviceList()
         self._mdns_tvs = []
@@ -119,7 +125,19 @@ class Service:
             on_state=lambda state, error: self._session_state(session, state, error),
         )
         self._session = session
-        session.start()
+
+        def start():
+            if session is self._session:  # not stopped or replaced while waiting
+                self._started = True
+                session.start()
+            return GLib.SOURCE_REMOVE
+
+        host, ended = self._last_end
+        wait = ended + PAUSE_BETWEEN_CASTS_S - time.monotonic() if host == tv.host else 0
+        if wait > 0:
+            GLib.timeout_add(int(wait * 1000), start)
+        else:
+            start()
 
     def _stop(self):
         if self._session:
@@ -130,6 +148,9 @@ class Service:
             return
         if state != "live":
             self._session = None
+            if self._started:
+                self._started = False
+                self._last_end = (self._tv.host, time.monotonic())
         self._set_state(state, error)
 
     def _set_state(self, state, error=""):

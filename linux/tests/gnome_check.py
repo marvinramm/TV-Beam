@@ -71,6 +71,14 @@ def last_size():
     return event["width"], event["height"]
 
 
+def check_pause():
+    """A real TV freezes when the next cast starts right after the last one."""
+    end = [e["time"] for e in events() if e["event"] == "end"][-1]
+    start = [e["time"] for e in events() if e["event"] == "connected"][-1]
+    print(f"pause between two casts: {start - end:.1f} seconds")
+    assert start - end > 4.5
+
+
 def screenshot(name):
     time.sleep(1.5)
     run(
@@ -169,16 +177,20 @@ def check():
     shell(f"{TOGGLE}._quality.item.menu._getMenuItems()[0].activate(null); 0")
     wait("the new quality", lambda: last_size() == (1280, 800))
     wait("live again", state_is("live"))
+    check_pause()
     (OUT / "video.h264").write_bytes((TV / "video.h264").read_bytes())
     shell("Main.panel.closeQuickSettings(); 0")
     shell(f"{TOGGLE}.emit('clicked', 1)")
     wait("stopped", state_is("idle"))
 
-    run("tv-beam", "set", "quality", "balanced")
-    run("tv-beam", "set", "screen", "extra")
+    # From the main to the extra screen while casting, with a second change during the pause
     run("tv-beam", "cast")
+    run("tv-beam", "set", "screen", "extra")
+    run("tv-beam", "set", "quality", "balanced")
+    wait("live on the extra screen", lambda: "Live" in run("tv-beam", "status"))
     assert shell("Main.layoutManager.monitors.length") == 2
     assert last_size() == (1920, 1080), last_size()
+    check_pause()
     move_box(extra_screen=True)
     time.sleep(1)
     before = rate()
