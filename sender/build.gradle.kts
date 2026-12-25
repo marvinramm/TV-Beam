@@ -15,8 +15,8 @@ android {
         applicationId = "app.tvbeam.sender"
         minSdk = 29 // Android 10: needed for system audio capture
         targetSdk = 36
-        versionCode = 12
-        versionName = "1.6.0"
+        versionCode = 13
+        versionName = "1.6.1"
     }
 
     androidResources {

@@ -192,7 +192,7 @@ On KDE Plasma, skip steps 3 and 4 and open **TV Beam** from the application laun
 1. Add TV Beam to the inputs of your `flake.nix`:
    ```nix
    inputs.tv-beam = {
-     url = "github:marvinramm/TV-Beam/v1.6.0";
+     url = "github:marvinramm/TV-Beam/v1.6.1";
      inputs.nixpkgs.follows = "nixpkgs"; # uses the packages you already have
    };
    ```
@@ -227,7 +227,7 @@ Without a VA-API driver the processor encodes the video, which works but needs m
   ```
 - AMD needs no extra package, NVIDIA needs its own driver.
 
-`tv-beam encoders` shows what is available, the best one first. If one doesn't work, TV Beam tries the next, down to the processor. Encoding on the graphics card has not been tested on real hardware yet, so [reports](../../issues) are welcome.
+`tv-beam encoders` shows what is available, the best one first. If one doesn't work, TV Beam tries the next, down to the processor. *TV as an extra screen* always uses the processor first, because a still picture was reported there with Intel graphics. Encoding on the graphics card has not been tested on real hardware yet, so [reports](../../issues) are welcome.
 
 ### Use it on GNOME
 
@@ -314,7 +314,7 @@ TV Beam has **no analytics, no ads and no accounts**. The stream only goes to th
 - **Windows:** with *Sound plays on: TV* on Windows older than 10 version 2004, the speakers are only muted if the sound device mutes in hardware (otherwise the TV would go silent too); the sound then keeps playing on the PC.
 - The **TV app must be open** when you start mirroring.
 - When the phone's **screen turns off**, the picture freezes.
-- **Linux:** needs Wayland. When mirroring a monitor, moving pictures reach 60 frames per second on GNOME 49 and 51, but only about 40 to 60 on GNOME 46 to 48 and 50, because GNOME skips frames that come slightly early. The extra screen is not affected. On GNOME, locking the screen ends the cast, because GNOME then stops every screen recording. While casting, the screen doesn't turn off by itself.
+- **Linux:** needs Wayland. When mirroring a monitor, moving pictures reach 60 frames per second on GNOME 49 and 51, but only about 40 to 60 on GNOME 46 to 48 and 50, because GNOME skips frames that come slightly early. The extra screen reaches 60 from GNOME 50 on, and fewer on GNOME 46 to 48. On GNOME, locking the screen ends the cast, because GNOME then stops every screen recording. While casting, the screen doesn't turn off by itself.
 - **Windows:** copy-protected video in browsers (Netflix etc.) may also stay black, and the mouse pointer is captured as on screen.
 
 ## Troubleshooting

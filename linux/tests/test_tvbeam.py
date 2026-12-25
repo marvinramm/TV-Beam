@@ -14,7 +14,7 @@ from tests.fake_tv import FakeTv
 from tvbeam import protocol as p
 from tvbeam.connection import MAX_QUEUED_VIDEO_BYTES, StreamConnection
 from tvbeam import i18n
-from tvbeam.capture import ENCODERS, video_description
+from tvbeam.capture import ENCODERS, processor_first, video_description
 from tvbeam.discovery import EXPIRY_S, DeviceList, UdpSearch, query_targets
 from tvbeam.mutter import parse_monitors, takes_every_frame
 from tvbeam.quality import extra_screen, fit
@@ -262,6 +262,14 @@ class ScreenTest(unittest.TestCase):
         portal = video_description(Stream(7, 1920, 1080, fd=5), ENCODERS[-1], (1280, 720), 4_000_000)
         self.assertIn("pipewiresrc fd=5 path=7 ", portal)
         self.assertIn("! video/x-raw !", portal)
+
+
+class EncoderOrderTest(unittest.TestCase):
+    def test_extra_screen_uses_the_processor_first(self):
+        order = processor_first(ENCODERS)
+        self.assertEqual([e.label for e in order], ["x264"] + [e.label for e in ENCODERS if e.label != "x264"])
+        without = [e for e in ENCODERS if e.label != "x264"]
+        self.assertEqual(processor_first(without), without)
 
 
 class TextTest(unittest.TestCase):

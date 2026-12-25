@@ -4,6 +4,14 @@ All notable changes to TV Beam are documented here. The format is based on [Keep
 
 ## [Unreleased]
 
+## [1.6.1] - 2026-12-25
+
+### Fixed
+- **Linux, TV as an extra screen:** the picture on the TV froze when the screens were rearranged or scaled in the display settings while casting. Windows moved to the TV didn't show up there.
+- **Linux, TV as an extra screen:** the processor now encodes the picture instead of the graphics card, because a still picture was reported with Intel graphics. The cause there is not confirmed yet. Mirroring a monitor still uses the graphics card.
+
+The phone, TV and Windows apps work as in 1.6.0.
+
 ## [1.6.0] - 2026-12-25
 
 ### Added
@@ -136,7 +144,8 @@ First release.
 - English and German, following the system language (per-app language on Android 13+).
 - License: [PolyForm Noncommercial 1.0.0](LICENSE.md). Commercial use requires a prior agreement, see [COMMERCIAL.md](COMMERCIAL.md).
 
-[Unreleased]: ../../compare/v1.6.0...HEAD
+[Unreleased]: ../../compare/v1.6.1...HEAD
+[1.6.1]: ../../compare/v1.6.0...v1.6.1
 [1.6.0]: ../../compare/v1.5.0...v1.6.0
 [1.5.0]: ../../compare/v1.4.4...v1.5.0
 [1.4.4]: ../../compare/v1.4.3...v1.4.4

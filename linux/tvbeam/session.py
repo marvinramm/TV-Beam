@@ -71,6 +71,8 @@ class CastSession:
         log.info("connected to %s", hello)
         self._hello = hello
         self._encoders = capture.available_encoders()
+        if self._settings.screen == EXTRA_SCREEN:
+            self._encoders = capture.processor_first(self._encoders)
         try:
             self._screen_cast = self._create_screen_cast()
         except (Unsupported, GLib.Error) as e:

@@ -87,6 +87,15 @@ def available_encoders():
     return [e for e in ENCODERS if Gst.ElementFactory.find(e.element)]
 
 
+def processor_first(encoders):
+    """The order for an extra screen.
+
+    There, a still picture was reported with Intel graphics, which only shows after the first frame
+    and so can't be skipped automatically. The graphics card is only used if x264 is missing.
+    """
+    return sorted(encoders, key=lambda e: e.element != "x264enc")
+
+
 def video_description(stream, encoder, size, bitrate):
     """Pipeline from the PipeWire stream of a screen to H.264 in Annex-B format."""
     width, height = size
@@ -116,6 +125,9 @@ class Pipeline:
         log.debug("pipeline: %s", description)
         Gst.init(None)
         self._pipeline = Gst.parse_launch(description)
+        # The clock that PipeWire offers starts again at 0 when GNOME changes the monitor layout. The
+        # picture would then freeze until that clock has caught up.
+        self._pipeline.use_clock(Gst.SystemClock.obtain())
         self._pipeline.get_by_name("sink").connect("new-sample", self._new_sample)
         self._encoder = self._pipeline.get_by_name("encoder")
         self._bus = self._pipeline.get_bus()
