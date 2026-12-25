@@ -1,0 +1,290 @@
+{
+  "pickTv": {
+    "en": "Pick a TV",
+    "de": "TV auswählen",
+    "fr": "Choisir un téléviseur",
+    "es": "Elegir un televisor",
+    "it": "Scegli un TV",
+    "nl": "Kies een tv"
+  },
+  "connecting": {
+    "en": "Connecting…",
+    "de": "Verbinde…",
+    "fr": "Connexion…",
+    "es": "Conectando…",
+    "it": "Connessione…",
+    "nl": "Verbinden…"
+  },
+  "searching": {
+    "en": "Searching for TVs…",
+    "de": "Suche nach Fernsehern…",
+    "fr": "Recherche de téléviseurs…",
+    "es": "Buscando televisores…",
+    "it": "Ricerca dei TV…",
+    "nl": "Zoeken naar tv’s…"
+  },
+  "openOnTv": {
+    "en": "Open TV Beam on the TV",
+    "de": "Öffne TV Beam auf dem Fernseher",
+    "fr": "Ouvrez TV Beam sur le téléviseur",
+    "es": "Abre TV Beam en el televisor",
+    "it": "Apri TV Beam sul TV",
+    "nl": "Open TV Beam op de tv"
+  },
+  "enterAddress": {
+    "en": "Enter IP address…",
+    "de": "IP Adresse eingeben…",
+    "fr": "Saisir l’adresse IP…",
+    "es": "Introducir la IP…",
+    "it": "Inserisci l’indirizzo IP…",
+    "nl": "IP-adres invoeren…"
+  },
+  "addressTitle": {
+    "en": "Connect to a TV",
+    "de": "Mit Fernseher verbinden",
+    "fr": "Se connecter à un téléviseur",
+    "es": "Conectar con un televisor",
+    "it": "Connetti a un TV",
+    "nl": "Verbinden met een tv"
+  },
+  "addressHint": {
+    "en": "TV Beam on the TV shows its IP address.",
+    "de": "TV Beam auf dem Fernseher zeigt die IP Adresse an.",
+    "fr": "TV Beam affiche l’adresse IP sur le téléviseur.",
+    "es": "TV Beam muestra la dirección IP en el televisor.",
+    "it": "TV Beam mostra l’indirizzo IP sul TV.",
+    "nl": "TV Beam op de tv toont het IP-adres."
+  },
+  "cancel": {
+    "en": "Cancel",
+    "de": "Abbrechen",
+    "fr": "Annuler",
+    "es": "Cancelar",
+    "it": "Annulla",
+    "nl": "Annuleren"
+  },
+  "connect": {
+    "en": "Connect",
+    "de": "Verbinden",
+    "fr": "Connecter",
+    "es": "Conectar",
+    "it": "Connetti",
+    "nl": "Verbinden"
+  },
+  "stop": {
+    "en": "Stop streaming",
+    "de": "Streaming beenden",
+    "fr": "Arrêter la diffusion",
+    "es": "Detener transmisión",
+    "it": "Interrompi trasmissione",
+    "nl": "Streamen stoppen"
+  },
+  "screen": {
+    "en": "Screen",
+    "de": "Bildschirm",
+    "fr": "Écran",
+    "es": "Pantalla",
+    "it": "Schermo",
+    "nl": "Scherm"
+  },
+  "screenMain": {
+    "en": "Main screen",
+    "de": "Hauptbildschirm",
+    "fr": "Écran principal",
+    "es": "Pantalla principal",
+    "it": "Schermo principale",
+    "nl": "Hoofdscherm"
+  },
+  "screenExtra": {
+    "en": "TV as an extra screen",
+    "de": "Fernseher als Zusatzbildschirm",
+    "fr": "TV comme écran supplémentaire",
+    "es": "TV como pantalla adicional",
+    "it": "TV come schermo aggiuntivo",
+    "nl": "Tv als extra scherm"
+  },
+  "quality": {
+    "en": "Picture quality",
+    "de": "Bildqualität",
+    "fr": "Qualité d’image",
+    "es": "Calidad de imagen",
+    "it": "Qualità dell’immagine",
+    "nl": "Beeldkwaliteit"
+  },
+  "smooth": {
+    "en": "Smooth (720p)",
+    "de": "Flüssig (720p)",
+    "fr": "Fluide (720p)",
+    "es": "Fluida (720p)",
+    "it": "Fluida (720p)",
+    "nl": "Vloeiend (720p)"
+  },
+  "balanced": {
+    "en": "Balanced (1080p)",
+    "de": "Ausgewogen (1080p)",
+    "fr": "Équilibrée (1080p)",
+    "es": "Equilibrada (1080p)",
+    "it": "Bilanciata (1080p)",
+    "nl": "Gebalanceerd (1080p)"
+  },
+  "maximum": {
+    "en": "Maximum (1440p)",
+    "de": "Maximal (1440p)",
+    "fr": "Maximale (1440p)",
+    "es": "Máxima (1440p)",
+    "it": "Massima (1440p)",
+    "nl": "Maximaal (1440p)"
+  },
+  "sound": {
+    "en": "Sound plays on",
+    "de": "Ton abspielen auf",
+    "fr": "Son sur",
+    "es": "Sonido en",
+    "it": "Audio su",
+    "nl": "Geluid op"
+  },
+  "soundTv": {
+    "en": "TV",
+    "de": "Fernseher",
+    "fr": "TV",
+    "es": "TV",
+    "it": "TV",
+    "nl": "Tv"
+  },
+  "soundBoth": {
+    "en": "Both",
+    "de": "Beide",
+    "fr": "Les deux",
+    "es": "Ambos",
+    "it": "Entrambi",
+    "nl": "Beide"
+  },
+  "soundPc": {
+    "en": "PC",
+    "de": "PC",
+    "fr": "PC",
+    "es": "PC",
+    "it": "PC",
+    "nl": "Pc"
+  },
+  "unreachable": {
+    "en": "%s is not answering. Is TV Beam open on the TV?",
+    "de": "%s antwortet nicht. Ist TV Beam auf dem Fernseher geöffnet?",
+    "fr": "%s ne répond pas. TV Beam est-il ouvert sur le téléviseur ?",
+    "es": "%s no responde. ¿Está TV Beam abierto en el televisor?",
+    "it": "%s non risponde. TV Beam è aperto sul TV?",
+    "nl": "%s reageert niet. Is TV Beam geopend op de tv?"
+  },
+  "incompatible": {
+    "en": "%s runs a different TV Beam version. Please update both apps.",
+    "de": "Auf %s läuft eine andere Version von TV Beam. Bitte beide Apps aktualisieren.",
+    "fr": "%s utilise une autre version de TV Beam. Mettez les deux applications à jour.",
+    "es": "%s usa otra versión de TV Beam. Actualiza ambas aplicaciones.",
+    "it": "%s usa un’altra versione di TV Beam. Aggiorna entrambe le app.",
+    "nl": "%s gebruikt een andere versie van TV Beam. Werk beide apps bij."
+  },
+  "disconnected": {
+    "en": "The connection to %s was lost.",
+    "de": "Die Verbindung zu %s wurde getrennt.",
+    "fr": "La connexion à %s a été perdue.",
+    "es": "Se perdió la conexión con %s.",
+    "it": "La connessione a %s si è interrotta.",
+    "nl": "De verbinding met %s is verbroken."
+  },
+  "capture": {
+    "en": "The screen could not be captured.",
+    "de": "Der Bildschirm konnte nicht aufgenommen werden.",
+    "fr": "Impossible de capturer l’écran.",
+    "es": "No se pudo capturar la pantalla.",
+    "it": "Impossibile acquisire lo schermo.",
+    "nl": "Het scherm kon niet worden opgenomen."
+  },
+  "serviceMissing": {
+    "en": "The TV Beam service could not be started.",
+    "de": "Der TV Beam Dienst konnte nicht gestartet werden.",
+    "fr": "Le service TV Beam n’a pas pu démarrer.",
+    "es": "No se pudo iniciar el servicio de TV Beam.",
+    "it": "Impossibile avviare il servizio TV Beam.",
+    "nl": "De TV Beam-service kon niet worden gestart."
+  },
+  "unsupported": {
+    "en": "This desktop can’t share its screen. TV Beam needs Wayland and a desktop portal with screen casting.",
+    "de": "Diese Oberfläche kann den Bildschirm nicht freigeben. TV Beam braucht Wayland und ein Desktop Portal mit Bildschirmfreigabe.",
+    "fr": "Ce bureau ne peut pas partager son écran. TV Beam nécessite Wayland et un portail de bureau avec partage d’écran.",
+    "es": "Este escritorio no puede compartir la pantalla. TV Beam necesita Wayland y un portal de escritorio con captura de pantalla.",
+    "it": "Questo desktop non può condividere lo schermo. TV Beam richiede Wayland e un portale desktop con condivisione dello schermo.",
+    "nl": "Dit bureaublad kan het scherm niet delen. TV Beam heeft Wayland en een desktopportaal met schermdeling nodig."
+  },
+  "chooseScreen": {
+    "en": "Choose another screen…",
+    "de": "Anderen Bildschirm wählen…",
+    "fr": "Choisir un autre écran…",
+    "es": "Elegir otra pantalla…",
+    "it": "Scegli un altro schermo…",
+    "nl": "Ander scherm kiezen…"
+  },
+  "screenShared": {
+    "en": "Shared screen",
+    "de": "Freigegebener Bildschirm",
+    "fr": "Écran partagé",
+    "es": "Pantalla compartida",
+    "it": "Schermo condiviso",
+    "nl": "Gedeeld scherm"
+  },
+  "tvs": {
+    "en": "TVs",
+    "de": "Fernseher",
+    "fr": "Téléviseurs",
+    "es": "Televisores",
+    "it": "TV",
+    "nl": "Tv’s"
+  },
+  "settings": {
+    "en": "Settings",
+    "de": "Einstellungen",
+    "fr": "Paramètres",
+    "es": "Ajustes",
+    "it": "Impostazioni",
+    "nl": "Instellingen"
+  },
+  "autostart": {
+    "en": "Show in the system tray after login",
+    "de": "Nach der Anmeldung in der Symbolleiste zeigen",
+    "fr": "Afficher dans la zone de notification à la connexion",
+    "es": "Mostrar en la bandeja del sistema al iniciar sesión",
+    "it": "Mostra nell’area di notifica all’accesso",
+    "nl": "Na het inloggen in het systeemvak tonen"
+  },
+  "castTo": {
+    "en": "Cast to %s",
+    "de": "Auf %s streamen",
+    "fr": "Diffuser sur %s",
+    "es": "Transmitir a %s",
+    "it": "Trasmetti su %s",
+    "nl": "Streamen naar %s"
+  },
+  "liveOn": {
+    "en": "Live on %s",
+    "de": "Live auf %s",
+    "fr": "En direct sur %s",
+    "es": "En directo en %s",
+    "it": "In diretta su %s",
+    "nl": "Live op %s"
+  },
+  "open": {
+    "en": "Open TV Beam",
+    "de": "TV Beam öffnen",
+    "fr": "Ouvrir TV Beam",
+    "es": "Abrir TV Beam",
+    "it": "Apri TV Beam",
+    "nl": "TV Beam openen"
+  },
+  "quit": {
+    "en": "Quit",
+    "de": "Beenden",
+    "fr": "Quitter",
+    "es": "Salir",
+    "it": "Esci",
+    "nl": "Afsluiten"
+  }
+}

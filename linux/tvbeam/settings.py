@@ -24,8 +24,9 @@ class Settings:
         self._path = Path(path)
         self.quality = "balanced"
         self.sound = "tv"
-        self.screen = ""  # "" = main screen, "extra", or a connector like "HDMI-1"
+        self.screen = ""  # "" = main or shared screen, "extra", or a connector like "HDMI-1"
         self.last_tv = None
+        self.portal_tokens = {}  # answers of the user, see portal.py
         try:
             stored = json.loads(self._path.read_text())
             for key in ("quality", "sound", "screen"):
@@ -33,6 +34,7 @@ class Settings:
                     self._assign(key, stored[key])
             if stored.get("last_tv"):
                 self.last_tv = Tv(**stored["last_tv"])
+            self.portal_tokens.update(stored.get("portal_tokens", {}))
         except FileNotFoundError:
             pass
         except (OSError, ValueError, TypeError, AttributeError) as e:
@@ -50,6 +52,8 @@ class Settings:
         stored = {"quality": self.quality, "sound": self.sound, "screen": self.screen}
         if self.last_tv:
             stored["last_tv"] = asdict(self.last_tv)
+        if self.portal_tokens:
+            stored["portal_tokens"] = self.portal_tokens
         try:
             self._path.parent.mkdir(parents=True, exist_ok=True)
             self._path.write_text(json.dumps(stored, indent=2) + "\n")

@@ -6,6 +6,7 @@ mDNS runs next to it through Avahi, see service.py.
 
 import fcntl
 import ipaddress
+import random
 import socket
 import struct
 import threading
@@ -40,14 +41,16 @@ def local_networks():
 
 
 def query_targets(interfaces):
-    targets = {"255.255.255.255"}
+    """Returns the broadcast addresses, and the neighbours in random order."""
+    broadcasts, others = ["255.255.255.255"], set()
     for interface in interfaces:
         if not interface.ip.is_private or not 16 <= interface.network.prefixlen <= 30:
             continue
-        targets.add(str(interface.network.broadcast_address))
+        broadcasts.append(str(interface.network.broadcast_address))
         neighbours = ipaddress.ip_network(f"{interface.ip}/24", strict=False)
-        targets.update(str(ip) for ip in neighbours.hosts() if ip != interface.ip)
-    return targets
+        others.update(str(ip) for ip in neighbours.hosts() if ip != interface.ip)
+    others.difference_update(broadcasts)
+    return broadcasts, random.sample(sorted(others), len(others))
 
 
 class UdpSearch:
@@ -60,6 +63,7 @@ class UdpSearch:
         self._stop = threading.Event()
         self._socket = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         self._socket.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+        self._socket.setsockopt(socket.SOL_SOCKET, socket.SO_SNDBUF, 1024 * 1024)
         self._socket.settimeout(0.5)
         self._socket.bind(("", 0))
         for target in (self._query_loop, self._answer_loop):
@@ -72,11 +76,16 @@ class UdpSearch:
         query = p.discovery_query()
         rounds = 0
         while not self._stop.is_set():
-            for target in self._targets():
+            broadcasts, neighbours = self._targets()
+            if 0 < rounds < 4:
+                # Queries to unused addresses stay in the send buffer for about 3 seconds. Sending
+                # them every second would fill it up and hold back the broadcast.
+                neighbours = []
+            for target in broadcasts + neighbours:
                 try:
-                    self._socket.sendto(query, (target, self._port))
+                    self._socket.sendto(query, socket.MSG_DONTWAIT, (target, self._port))
                 except OSError:
-                    pass  # no route, network just changed, socket closed
+                    pass  # buffer full, no route, network just changed, socket closed
             rounds += 1
             self._stop.wait(1 if rounds < 4 else 4)
 

@@ -1,5 +1,5 @@
 {
-  description = "TV Beam for NixOS: mirror the GNOME desktop to Google TV from the quick settings menu";
+  description = "TV Beam for NixOS: mirror the desktop to Google TV, from the quick settings menu of GNOME or on KDE Plasma";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
 
@@ -31,9 +31,18 @@
 
       nixosModules.default = import ./linux/nix/module.nix { inherit self; };
 
-      # Two virtual machines: a GNOME desktop and a stand-in for the TV
-      checks.x86_64-linux.desktop = nixpkgs.legacyPackages.x86_64-linux.testers.runNixOSTest (
-        import ./linux/nix/test.nix { module = self.nixosModules.default; }
-      );
+      # Two virtual machines each: a desktop and a stand-in for the TV
+      checks.x86_64-linux =
+        let
+          test =
+            file:
+            nixpkgs.legacyPackages.x86_64-linux.testers.runNixOSTest (
+              import file { module = self.nixosModules.default; }
+            );
+        in
+        {
+          desktop = test ./linux/nix/test.nix;
+          kde = test ./linux/nix/kde-test.nix;
+        };
     };
 }

@@ -13,8 +13,12 @@ from pathlib import Path
 from tests.fake_tv import FakeTv
 from tvbeam import protocol as p
 from tvbeam.connection import MAX_QUEUED_VIDEO_BYTES, StreamConnection
+from tvbeam import i18n
+from tvbeam.capture import ENCODERS, video_description
 from tvbeam.discovery import EXPIRY_S, DeviceList, UdpSearch, query_targets
+from tvbeam.mutter import parse_monitors, takes_every_frame
 from tvbeam.quality import extra_screen, fit
+from tvbeam.screencast import Stream
 from tvbeam.settings import Settings, Tv
 from tvbeam.sound import parse_output
 
@@ -170,11 +174,11 @@ class ConnectionTest(unittest.TestCase):
 
 class DiscoveryTest(unittest.TestCase):
     def test_targets(self):
-        targets = query_targets([ipaddress.IPv4Interface("192.168.1.10/24")])
-        self.assertEqual(len(targets), 253 + 2)  # neighbours, two broadcast addresses
-        self.assertIn("192.168.1.255", targets)
-        self.assertNotIn("192.168.1.10", targets)
-        everywhere = {"255.255.255.255"}
+        broadcasts, neighbours = query_targets([ipaddress.IPv4Interface("192.168.1.10/24")])
+        self.assertEqual(broadcasts, ["255.255.255.255", "192.168.1.255"])
+        self.assertEqual(len(set(neighbours)), 253)
+        self.assertFalse({"192.168.1.10", "192.168.1.255"} & set(neighbours))
+        everywhere = (["255.255.255.255"], [])
         for skipped in ("8.8.8.8/24", "10.0.0.1/32", "10.0.0.1/8"):
             self.assertEqual(query_targets([ipaddress.IPv4Interface(skipped)]), everywhere)
 
@@ -183,7 +187,7 @@ class DiscoveryTest(unittest.TestCase):
         self.addCleanup(fake.close)
         port = fake.answer_searches("127.0.0.1", 0)
         found = []
-        search = UdpSearch(lambda *device: found.append(device), port, lambda: ["127.0.0.1"])
+        search = UdpSearch(lambda *device: found.append(device), port, lambda: (["127.0.0.1"], []))
         self.addCleanup(search.stop)
         wait_for(lambda: found)
         self.assertEqual(found[0], ("Wohnzimmer", "127.0.0.1", fake.port))
@@ -209,12 +213,14 @@ class SettingsTest(unittest.TestCase):
     def test_round_trip(self):
         settings = Settings(self.path)
         settings.last_tv = Tv("Küche", "10.0.0.2", 47800)
+        settings.portal_tokens["screen"] = "token"
         self.assertTrue(settings.set("quality", "maximum"))
         self.assertFalse(settings.set("quality", "maximum"))
         with self.assertRaises(ValueError):
             settings.set("sound", "loud")
         again = Settings(self.path)
         self.assertEqual((again.quality, again.sound, again.last_tv), ("maximum", "tv", settings.last_tv))
+        self.assertEqual(again.portal_tokens, {"screen": "token"})
 
     def test_broken_file(self):
         self.path.parent.mkdir()
@@ -223,6 +229,53 @@ class SettingsTest(unittest.TestCase):
             with self.assertLogs("tvbeam.settings"):
                 settings = Settings(self.path)
             self.assertEqual(settings.quality, "balanced")
+
+
+class ScreenTest(unittest.TestCase):
+    def test_monitors(self):
+        def monitor(connector, width, height):
+            other, current = ("m1", 640, 480, 60.0, 1.0, [], {}), ("m2", width, height, 60.0, 1.0, [], {"is-current": True})
+            return ((connector, "vendor", "product", "serial"), [other, current], {"display-name": connector + "!"})
+
+        monitors = [monitor("HDMI-1", 1920, 1080), monitor("eDP-1", 2880, 1800), monitor("DP-9", 800, 600)]
+        logical = [
+            (1920, 0, 1.0, 1, False, [("HDMI-1", "", "", "")], {}),  # rotated
+            (0, 0, 1.5, 0, True, [("eDP-1", "", "", "")], {}),
+        ]
+        found = parse_monitors(monitors, logical, {"layout-mode": 1})
+        self.assertEqual([m.connector for m in found], ["eDP-1", "HDMI-1"])  # DP-9 is off
+        self.assertEqual((found[0].name, found[0].width, found[0].height), ("eDP-1!", 2880, 1800))
+        self.assertEqual(found[0].area, (0, 0, 1920, 1200))
+        self.assertEqual((found[1].width, found[1].height), (1080, 1920))
+        self.assertEqual(found[1].area, (1920, 0, 1080, 1920))
+        unscaled = parse_monitors(monitors, logical, {"layout-mode": 2})
+        self.assertEqual(unscaled[0].area, (0, 0, 2880, 1800))
+
+    def test_frame_rate_limit_by_gnome_version(self):
+        without = [v for v in ("46.2", "47.5", "48.7", "49.1", "50.1", "51.2", "52.alpha", "") if takes_every_frame(v)]
+        self.assertEqual(without, ["49.1", "51.2", "52.alpha"])
+
+    def test_pipeline(self):
+        gnome = video_description(Stream(7, 1920, 1080, "max-framerate=0/1"), ENCODERS[0], (1280, 720), 4_000_000)
+        self.assertIn("pipewiresrc path=7 ", gnome)
+        self.assertIn("video/x-raw(memory:DMABuf),max-framerate=0/1 !", gnome)
+        portal = video_description(Stream(7, 1920, 1080, fd=5), ENCODERS[-1], (1280, 720), 4_000_000)
+        self.assertIn("pipewiresrc fd=5 path=7 ", portal)
+        self.assertIn("! video/x-raw !", portal)
+
+
+class TextTest(unittest.TestCase):
+    def test_every_text_in_every_language(self):
+        for key, translations in i18n._TEXTS.items():
+            self.assertEqual(list(translations), ["en", "de", "fr", "es", "it", "nl"], key)
+            self.assertEqual({t.count("%s") for t in translations.values()}, {translations["en"].count("%s")}, key)
+
+    def test_language(self):
+        available = ("en", "de")
+        self.assertEqual(i18n.choose_language(available, {"LANG": "de_DE.UTF-8"}), "de")
+        self.assertEqual(i18n.choose_language(available, {"LANG": "de_DE.UTF-8", "LANGUAGE": "en_GB:de"}), "en")
+        self.assertEqual(i18n.choose_language(available, {"LANG": "ja_JP.UTF-8"}), "en")
+        self.assertEqual(i18n.choose_language(available, {}), "en")
 
 
 class SoundTest(unittest.TestCase):

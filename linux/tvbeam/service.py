@@ -1,4 +1,4 @@
-"""D-Bus service behind the Quick Settings menu and the command line.
+"""D-Bus service behind the quick settings menu, the window and the command line.
 
 D-Bus starts it on demand, and it quits by itself when it has nothing to do.
 """
@@ -9,10 +9,12 @@ from pathlib import Path
 
 from gi.repository import Gio, GLib
 
-from . import VERSION, capture
+from . import VERSION, portal
 from .discovery import DeviceList, UdpSearch
 from .mdns import MdnsSearch
+from .mutter import list_monitors
 from .protocol import DEFAULT_PORT
+from .screencast import uses_mutter
 from .session import CastSession
 from .settings import Settings, Tv
 from .sound import OutputSwitch
@@ -39,13 +41,15 @@ XML = f"""
     <method name="Stop"/>
     <!-- Searches for {SEARCH_S} seconds. Call it again to go on. -->
     <method name="Search"/>
-    <!-- Connector and description, the main screen first. -->
+    <!-- Connector and description, the main screen first. Empty if the desktop asks the user. -->
     <method name="ListScreens">
       <arg name="screens" type="a(ss)" direction="out"/>
     </method>
+    <!-- Lets the desktop ask again which screen to share. -->
+    <method name="ChooseScreen"/>
     <!-- idle, connecting, live or error -->
     <property name="State" type="s" access="read"/>
-    <!-- unreachable, incompatible, disconnected or capture -->
+    <!-- unreachable, incompatible, disconnected, capture or unsupported -->
     <property name="Error" type="s" access="read"/>
     <!-- Name of the TV the state is about -->
     <property name="Target" type="s" access="read"/>
@@ -59,6 +63,9 @@ XML = f"""
     <property name="Sound" type="s" access="readwrite"/>
     <!-- Empty for the main screen, extra, or a connector -->
     <property name="Screen" type="s" access="readwrite"/>
+    <!-- Whether the desktop asks the user which screen to share -->
+    <property name="AsksForScreen" type="b" access="read"/>
+    <property name="HasExtraScreen" type="b" access="read"/>
     <property name="Version" type="s" access="read"/>
   </interface>
 </node>
@@ -71,6 +78,7 @@ class Service:
         self._settings = Settings(Path(config_dir) / "settings.json")
         self._output_switch = OutputSwitch(state_dir)
         self._bus = None
+        self._mutter = self._has_extra_screen = False
         self._session = None
         self._state, self._error, self._tv = "idle", "", None
         self._devices = DeviceList()
@@ -81,6 +89,10 @@ class Service:
 
     def export(self, bus):
         self._bus = bus
+        self._mutter = uses_mutter(bus)
+        if not self._mutter:
+            portal.register(bus)
+        self._has_extra_screen = self._mutter or portal.has_extra_screen(bus)
         info = Gio.DBusNodeInfo.new_for_xml(XML).interfaces[0]
         bus.register_object(PATH, info, self._method_call, self._get_property, self._set_property)
         self._output_switch.restore()  # after a crash
@@ -198,10 +210,15 @@ class Service:
             elif method == "Search":
                 self._search()
                 self._quit_later()
+            elif method == "ChooseScreen":
+                self._settings.portal_tokens.clear()
+                self._settings.save()
+                if self._session:
+                    self._cast(self._tv)
             elif method == "ListScreens":
                 screens = [
                     (m.connector, f"{m.name} · {m.width} × {m.height}")
-                    for m in capture.list_monitors(self._bus)
+                    for m in (list_monitors(self._bus) if self._mutter else [])
                 ]
                 result = GLib.Variant("(a(ss))", (screens,))
             invocation.return_value(result)
@@ -222,6 +239,8 @@ class Service:
             "Quality": lambda: GLib.Variant("s", self._settings.quality),
             "Sound": lambda: GLib.Variant("s", self._settings.sound),
             "Screen": lambda: GLib.Variant("s", self._settings.screen),
+            "AsksForScreen": lambda: GLib.Variant("b", not self._mutter),
+            "HasExtraScreen": lambda: GLib.Variant("b", self._has_extra_screen),
             "Version": lambda: GLib.Variant("s", VERSION),
         }[name]()
 

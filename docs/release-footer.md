@@ -8,7 +8,8 @@
 | `TVBeam-TV-*.apk` | your Google TV / Android TV (Android 8+) |
 | `TVBeam-Windows-Setup-*.exe` | your PC (Windows 10/11, 64-bit), optional |
 | `TVBeam-Windows-Portable-*.exe` | the same without installation, optional |
-| no download, see the [instructions](REPO_URL#linux-app-nixos) | your NixOS PC with GNOME 51, optional |
+| `TVBeam-Linux-*.deb` | your PC with Ubuntu 24.04 or newer or Debian 13, optional, see the [instructions](REPO_URL#linux-app) |
+| no download, see the [instructions](REPO_URL#nixos) | your NixOS PC, optional |
 
 1. **TV:** install `TVBeam-TV-*.apk`, e.g. with `adb install` over Wi-Fi or the *Downloader* app. See the [README](REPO_URL#installation).
 2. **Phone:** download `TVBeam-Phone-*.apk` below, open it and allow installing from this source when Android asks.

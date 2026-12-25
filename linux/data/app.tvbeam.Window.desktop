@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=TV Beam
+Comment=Mirror your screen to Google TV
+Comment[de]=Bildschirm auf Google TV übertragen
+Comment[fr]=Diffuser l’écran sur Google TV
+Comment[es]=Transmitir la pantalla a Google TV
+Comment[it]=Trasmetti lo schermo su Google TV
+Comment[nl]=Scherm naar Google TV streamen
+Exec=tv-beam window
+Icon=app.tvbeam.Window
+Terminal=false
+Categories=AudioVideo;Video;Network;
+Keywords=cast;mirror;screen;Google TV;Android TV;
+StartupNotify=true

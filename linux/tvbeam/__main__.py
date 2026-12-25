@@ -1,4 +1,4 @@
-"""Command line: tv-beam list | cast | stop | status | set | encoders | service"""
+"""Command line: tv-beam window | list | cast | stop | status | set | encoders | service"""
 
 import argparse
 import logging
@@ -17,6 +17,7 @@ ERRORS = {
     "incompatible": "{} runs a different TV Beam version. Please update both apps.",
     "disconnected": "The connection to {} was lost.",
     "capture": "The screen could not be captured. Details: journalctl --user -g tvbeam",
+    "unsupported": "This desktop can't share its screen. TV Beam needs Wayland and a desktop portal with screen casting.",
 }
 
 
@@ -71,7 +72,8 @@ def cast(client, args):
         else:
             host, _, port = args.tv.partition(":")
             client.call("Cast", "(ssq)", "", host, int(port or 0))
-    client.wait(lambda: client.get("State") != "connecting", 40)
+    # The desktop may ask the user which screen to share.
+    client.wait(lambda: client.get("State") != "connecting", 120)
     return status(client, args)
 
 
@@ -86,8 +88,9 @@ def status(client, _args):
         print(ERRORS[client.get("Error")].format(target), file=sys.stderr)
         return 1
     print({"idle": "Not casting", "connecting": f"Connecting to {target}"}.get(state, f"Live on {target}"))
+    screen = "chosen in the dialog of the desktop" if client.get("AsksForScreen") else "main screen"
     for name in ("Quality", "Sound", "Screen"):
-        print(f"{name}: {client.get(name) or 'main screen'}")
+        print(f"{name}: {client.get(name) or screen}")
     return 0
 
 
@@ -103,7 +106,7 @@ def encoders(_client, _args):
 
 
 def main():
-    parser = argparse.ArgumentParser(prog="tv-beam", description="Mirrors the GNOME desktop to TV Beam on a Google TV.")
+    parser = argparse.ArgumentParser(prog="tv-beam", description="Mirrors the desktop to TV Beam on a Google TV.")
     parser.add_argument("--version", action="version", version=VERSION)
     commands = parser.add_subparsers(required=True, metavar="command")
 
@@ -112,6 +115,9 @@ def main():
         sub.set_defaults(action=action)
         return sub
 
+    command("window", None, "open the window").add_argument(
+        "--hidden", action="store_true", help="only show the icon in the system tray"
+    )
     command("list", list_tvs, "search for TVs")
     command("cast", cast, "start casting").add_argument(
         "tv", nargs="?", help="name or address, without it the TV used last"
@@ -132,8 +138,12 @@ def main():
 
     args = parser.parse_args()
     if args.action is None:
-        level = logging.DEBUG if args.debug else logging.INFO
+        level = logging.DEBUG if getattr(args, "debug", False) else logging.INFO
         logging.basicConfig(level=level, format="%(name)s: %(message)s")
+        if "hidden" in args:
+            from . import window  # needs GTK, which the rest does not
+
+            return window.run(args.hidden)
         return service.run()
     try:
         return args.action(Client(), args)

@@ -1,5 +1,6 @@
-"""Screen and sound capture: Mutter (GNOME) → PipeWire → GStreamer → H.264 and PCM."""
+"""Screen and sound: PipeWire → GStreamer → H.264, and PipeWire → PCM."""
 
+import functools
 import json
 import logging
 import subprocess
@@ -10,7 +11,7 @@ import gi
 
 gi.require_version("Gst", "1.0")
 gi.require_version("GstVideo", "1.0")
-from gi.repository import Gio, GLib, Gst, GstVideo  # noqa: E402
+from gi.repository import Gst, GstVideo  # noqa: E402
 
 from .sound import TV_BEAM_OUTPUT  # noqa: E402
 
@@ -25,109 +26,6 @@ REPEAT_MS = 100
 AUDIO_RATE = 48000
 AUDIO_CHANNELS = 2
 AUDIO_CHUNK_BYTES = AUDIO_RATE // 100 * AUDIO_CHANNELS * 2  # 10 ms, 16 bit
-
-
-# Monitors and the screen cast session
-
-
-@dataclass(frozen=True)
-class Monitor:
-    connector: str
-    name: str
-    width: int
-    height: int
-    primary: bool
-
-
-def list_monitors(bus):
-    """Active monitors, the main one first."""
-    _serial, monitors, logical, _props = bus.call_sync(
-        "org.gnome.Mutter.DisplayConfig",
-        "/org/gnome/Mutter/DisplayConfig",
-        "org.gnome.Mutter.DisplayConfig",
-        "GetCurrentState",
-        None,
-        None,
-        Gio.DBusCallFlags.NONE,
-        5000,
-        None,
-    ).unpack()
-    placement = {spec[0]: (entry[3], entry[4]) for entry in logical for spec in entry[5]}
-    found = []
-    for (connector, *_), modes, props in monitors:
-        mode = next((m for m in modes if m[6].get("is-current")), None)
-        if connector not in placement or mode is None:
-            continue
-        transform, primary = placement[connector]
-        width, height = mode[1], mode[2]
-        if transform % 2:  # rotated by 90 or 270 degrees
-            width, height = height, width
-        name = props.get("display-name", connector)
-        found.append(Monitor(connector, name, width, height, primary))
-    return sorted(found, key=lambda m: not m.primary)
-
-
-class ScreenCast:
-    """A Mutter screen cast session with one stream: a monitor, or an extra (virtual) one."""
-
-    _NAME = "org.gnome.Mutter.ScreenCast"
-    _CURSOR_EMBEDDED = 1
-
-    def __init__(self, bus, connector, on_node, on_closed):
-        """connector=None adds an extra screen. on_node(node_id) and on_closed() run in the main loop."""
-        self._bus = bus
-        self._subscriptions = []
-        self._session = self._call(
-            "/org/gnome/Mutter/ScreenCast", self._NAME, "CreateSession", "(a{sv})", ({},)
-        )
-        session = self._NAME + ".Session"
-        try:
-            options = {"cursor-mode": GLib.Variant("u", self._CURSOR_EMBEDDED)}
-            if connector is None:
-                stream = self._call(self._session, session, "RecordVirtual", "(a{sv})", (options,))
-            else:
-                stream = self._call(
-                    self._session, session, "RecordMonitor", "(sa{sv})", (connector, options)
-                )
-            self._listen(stream, self._NAME + ".Stream", "PipeWireStreamAdded", on_node)
-            self._listen(self._session, session, "Closed", on_closed)
-            self._call(self._session, session, "Start")
-        except GLib.Error:
-            self.stop()
-            raise
-
-    def stop(self):
-        for subscription in self._subscriptions:
-            self._bus.signal_unsubscribe(subscription)
-        self._subscriptions = []
-        try:
-            self._call(self._session, self._NAME + ".Session", "Stop")
-        except GLib.Error:
-            pass  # already closed by GNOME
-
-    def _listen(self, path, interface, signal, callback):
-        def handler(_bus, _sender, _path, _interface, _signal, parameters):
-            callback(*parameters.unpack())
-
-        self._subscriptions.append(
-            self._bus.signal_subscribe(
-                self._NAME, interface, signal, path, None, Gio.DBusSignalFlags.NONE, handler
-            )
-        )
-
-    def _call(self, path, interface, method, signature=None, args=None):
-        result = self._bus.call_sync(
-            self._NAME,
-            path,
-            interface,
-            method,
-            GLib.Variant(signature, args) if signature else None,
-            None,
-            Gio.DBusCallFlags.NONE,
-            10000,
-            None,
-        ).unpack()
-        return result[0] if result else None
 
 
 # Video
@@ -189,20 +87,16 @@ def available_encoders():
     return [e for e in ENCODERS if Gst.ElementFactory.find(e.element)]
 
 
-def video_description(node, encoder, size, bitrate, extra_screen):
-    """Pipeline from the PipeWire node of a screen cast to H.264 in Annex-B format."""
+def video_description(stream, encoder, size, bitrate):
+    """Pipeline from the PipeWire stream of a screen to H.264 in Annex-B format."""
     width, height = size
-    features = "(memory:DMABuf)" if encoder.dmabuf else ""
-    source = f"video/x-raw{features},max-framerate="
-    if extra_screen:  # this becomes the mode of the extra screen
-        source += f"{FPS}/1,width={width},height={height}"
-    else:
-        # No limit: GNOME skips every frame that comes a microsecond early, which left about 40 of
-        # 60 frames per second. videorate drops what a faster monitor delivers too much.
-        source += "0/1"
+    source = "video/x-raw(memory:DMABuf)" if encoder.dmabuf else "video/x-raw"
+    if stream.caps:
+        source += "," + stream.caps
+    connection = f"fd={stream.fd} " if stream.fd >= 0 else ""
     options = " ".join(f"{key}={value}" for key, value in encoder.options.items())
     return (
-        f"pipewiresrc path={node} do-timestamp=true keepalive-time={REPEAT_MS} ! {source}"
+        f"pipewiresrc {connection}path={stream.node} do-timestamp=true keepalive-time={REPEAT_MS} ! {source}"
         " ! queue leaky=downstream max-size-buffers=2 max-size-bytes=0 max-size-time=0"
         # The rate is variable. Encoders need a number to divide the bit rate by.
         f" ! videorate drop-only=true ! video/x-raw(ANY),framerate={FPS}/1"
@@ -259,6 +153,13 @@ class Pipeline:
 # Sound
 
 
+@functools.cache
+def _raw_option():
+    """PipeWire 1.0 (Ubuntu 24.04) always writes raw samples to stdout and has no option for it."""
+    text = subprocess.run(["pw-record", "--help"], capture_output=True, text=True, timeout=5).stdout
+    return ["--raw"] if "--raw" in text else []
+
+
 def record_command(own_sink):
     """own_sink: TV Beam appears as a sound output. Otherwise it listens to the current output."""
     if own_sink:
@@ -274,7 +175,7 @@ def record_command(own_sink):
         # Ends together with the service, also after a crash. Otherwise the output would stay.
         *("setpriv", "--pdeathsig", "TERM", "--"),
         "pw-record",
-        "--raw",
+        *_raw_option(),
         f"--rate={AUDIO_RATE}",
         f"--channels={AUDIO_CHANNELS}",
         "--format=s16",

@@ -25,8 +25,12 @@ jobs:
             sender/build/outputs/apk/debug/*.apk
             receiver/build/outputs/apk/debug/*.apk
 
-  linux:
+  linux-nixos:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        desktop: [desktop, kde]
     steps:
       - uses: actions/checkout@v4
       - name: Allow KVM for the virtual machines
@@ -40,12 +44,41 @@ jobs:
             system-features = kvm nixos-test big-parallel benchmark
       - name: Build and unit tests
         run: nix build -L
-      - name: Cast a GNOME desktop between two virtual machines
-        run: nix build -L .#checks.x86_64-linux.desktop -o desktop-test
+      - name: Cast a desktop between two virtual machines
+        # Started by hand instead of as a build, so the screenshots of a failed test are kept
+        run: |
+          nix build .#checks.x86_64-linux.${{ matrix.desktop }}.driver -o driver
+          mkdir result-desktop
+          ./driver/bin/nixos-test-driver -o result-desktop
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: TVBeam-linux-screenshots
-          path: desktop-test/*.png
+          name: TVBeam-nixos-${{ matrix.desktop }}
+          path: result-desktop/
+
+  linux-deb:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ["ubuntu:24.04", "ubuntu:26.04", "ubuntu:26.10", "debian:13"]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the package
+        run: linux/deb/build.sh out
+      - name: Install it and cast from the quick settings menu
+        run: |
+          docker run --rm -v "$PWD:/src" -w /src -e DEBIAN_FRONTEND=noninteractive ${{ matrix.image }} sh -c '
+            apt-get update -q &&
+            apt-get install -yq --no-install-recommends ./out/*.deb \
+              gnome-shell dbus dbus-daemon systemd ffmpeg libgl1-mesa-dri libegl-mesa0 \
+              adwaita-icon-theme librsvg2-common fonts-dejavu-core > /dev/null &&
+            linux/tests/gnome-session.sh result'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: TVBeam-${{ strategy.job-index }}-gnome
+          path: result/
 
   windows:
     runs-on: windows-latest

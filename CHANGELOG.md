@@ -4,6 +4,21 @@ All notable changes to TV Beam are documented here. The format is based on [Keep
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-25
+
+### Added
+- **Linux app for Ubuntu and Debian** as a `.deb` package, for Ubuntu 24.04, 26.04 and 26.10 and Debian 13. See [Linux app](README.md).
+- **GNOME 46 to 51** instead of only GNOME 51.
+- **KDE Plasma 6 and other Wayland desktops** get a small window and an icon in the system tray. The desktop asks once which screen to share.
+
+### Fixed
+- Linux: in some networks, it could take several seconds longer until the TV was found.
+
+### Changed
+- The GNOME extension in `linux/extension` is now licensed under the GPL 2.0 or later. Everything else stays under the PolyForm Noncommercial License.
+
+The phone, TV and Windows apps work as in 1.5.0.
+
 ## [1.5.0] - 2026-12-24
 
 ### Added
@@ -121,7 +136,8 @@ First release.
 - English and German, following the system language (per-app language on Android 13+).
 - License: [PolyForm Noncommercial 1.0.0](LICENSE.md). Commercial use requires a prior agreement, see [COMMERCIAL.md](COMMERCIAL.md).
 
-[Unreleased]: ../../compare/v1.5.0...HEAD
+[Unreleased]: ../../compare/v1.6.0...HEAD
+[1.6.0]: ../../compare/v1.5.0...v1.6.0
 [1.5.0]: ../../compare/v1.4.4...v1.5.0
 [1.4.4]: ../../compare/v1.4.3...v1.4.4
 [1.4.3]: ../../compare/v1.4.2...v1.4.3

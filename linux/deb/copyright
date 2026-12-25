@@ -1,0 +1,17 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: TV Beam
+Upstream-Contact: Marvin Ramm <marvin@ramm-eng.de>
+Source: https://github.com/marvinramm/TV-Beam
+
+Files: *
+Copyright: 2026 Marvin Ramm
+License: PolyForm-Noncommercial-1.0.0
+ Free for noncommercial purposes. The full text is at
+ https://github.com/marvinramm/TV-Beam/blob/main/LICENSE.md
+ Commercial use needs a separate agreement, see
+ https://github.com/marvinramm/TV-Beam/blob/main/COMMERCIAL.md
+
+Files: usr/share/gnome-shell/extensions/*
+Copyright: 2026 Marvin Ramm
+License: GPL-2.0-or-later
+ On Debian and Ubuntu the full text is in /usr/share/common-licenses/GPL-2.

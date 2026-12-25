@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Marvin Ramm
+// SPDX-License-Identifier: GPL-2.0-or-later
+
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
@@ -10,7 +13,7 @@ import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import * as QuickSettings from 'resource:///org/gnome/shell/ui/quickSettings.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
-import {text} from './strings.js';
+import {loadTexts, text} from './strings.js';
 
 const SERVICE = 'app.tvbeam.TvBeam';
 const SERVICE_PATH = '/app/tvbeam/TvBeam';
@@ -274,6 +277,7 @@ const TvBeamToggle = GObject.registerClass({
 
 export default class TvBeamExtension extends Extension {
     enable() {
+        loadTexts(this.path);
         const icon = Gio.icon_new_for_string(`${this.path}/icons/tv-beam-symbolic.svg`);
         const toggle = new TvBeamToggle(icon);
         this._indicator = new QuickSettings.SystemIndicator();

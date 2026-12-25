@@ -12,7 +12,7 @@ let
 in
 {
   options.programs.tv-beam = {
-    enable = lib.mkEnableOption "TV Beam in the GNOME quick settings menu";
+    enable = lib.mkEnableOption "TV Beam, in the quick settings menu of GNOME or as a window on other Wayland desktops";
     package = lib.mkOption {
       type = lib.types.package;
       default = self.packages.${pkgs.stdenv.hostPlatform.system}.default;

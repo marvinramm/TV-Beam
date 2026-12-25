@@ -8,6 +8,9 @@ from gi.repository import Gio, GLib
 
 from . import capture, protocol, quality
 from .connection import StreamConnection, now_us
+from .mutter import MutterCast
+from .portal import PortalCast
+from .screencast import Unsupported, uses_mutter
 
 log = logging.getLogger(__name__)
 
@@ -19,7 +22,7 @@ class CastSession:
     """All methods and callbacks run in the main loop.
 
     on_state("live" | "idle" | "error", error) with error = unreachable, incompatible,
-    disconnected or capture. After idle and error the session is over.
+    disconnected, capture or unsupported. After idle and error the session is over.
     """
 
     def __init__(self, bus, target, settings, output_switch, on_state):
@@ -34,7 +37,7 @@ class CastSession:
         self._csd = None
         self._screen_cast = self._pipeline = self._recorder = None
         self._timers = set()
-        self._inhibit_cookie = None
+        self._inhibited = None
         self._attempt = 0
         self._live = self._over = False
         self._connection = StreamConnection(
@@ -68,12 +71,35 @@ class CastSession:
         log.info("connected to %s", hello)
         self._hello = hello
         self._encoders = capture.available_encoders()
+        try:
+            self._screen_cast = self._create_screen_cast()
+        except (Unsupported, GLib.Error) as e:
+            log.error("%s", e)
+            self._finish("error", "unsupported")
+            return
         self._next_encoder("no H.264 encoder found")
 
     # Video
 
+    def _create_screen_cast(self):
+        settings = self._settings
+        extra = settings.screen == EXTRA_SCREEN
+        # on_closed: the user stopped sharing in the top bar, or GNOME locked the screen.
+        if uses_mutter(self._bus):
+            size = quality.extra_screen(settings.quality, self._hello)
+            connector = None if extra else settings.screen
+            return MutterCast(self._bus, connector, size, capture.FPS, on_closed=self.stop)
+        return PortalCast(
+            self._bus,
+            extra,
+            settings.portal_tokens,
+            on_token=settings.save,
+            on_cancelled=self.stop,
+            on_closed=self.stop,
+        )
+
     def _next_encoder(self, reason):
-        self._stop_video()
+        self._stop_pipeline()
         if not self._encoders:
             log.error("no picture: %s", reason)
             self._finish("error", "capture")
@@ -91,41 +117,29 @@ class CastSession:
             else:
                 self._next_encoder(why)
 
-        def node_added(node):
-            description = capture.video_description(
-                node, encoder, self._size, quality.QUALITIES[self._settings.quality][1], connector is None
-            )
+        def stream_ready(stream):
+            if attempt != self._attempt or self._over:
+                return
+            self._size = quality.fit(stream.width, stream.height, self._settings.quality, self._hello)
+            log.info("trying %s with %d × %d", encoder.label, *self._size)
+            bitrate = quality.QUALITIES[self._settings.quality][1]
             try:
                 self._pipeline = capture.Pipeline(
-                    description,
+                    capture.video_description(stream, encoder, self._size, bitrate),
                     on_data=lambda data: self._send_frame(data, attempt, encoder),
                     on_error=failed,
                 )
             except GLib.Error as e:
                 failed(e.message)
+                return
+            self._after(FIRST_FRAME_TIMEOUT_S, lambda: None if self._live else failed("no picture"))
 
-        try:
-            connector = self._choose_screen()
-            log.info("trying %s with %d × %d", encoder.label, *self._size)
-            # Closed by GNOME: the user stopped sharing in the top bar, or the screen was locked.
-            self._screen_cast = capture.ScreenCast(self._bus, connector, node_added, on_closed=self.stop)
-        except GLib.Error as e:
-            failed(e.message)
-            return
-        self._after(FIRST_FRAME_TIMEOUT_S, lambda: None if self._live else failed("no picture"))
+        def no_stream(why):
+            # Another encoder would not help.
+            log.error("no screen: %s", why)
+            self._finish("error", "capture")
 
-    def _choose_screen(self):
-        """Sets the stream size and returns the connector, or None for an extra screen."""
-        if self._settings.screen == EXTRA_SCREEN:
-            self._size = quality.extra_screen(self._settings.quality, self._hello)
-            return None
-        monitors = capture.list_monitors(self._bus)
-        if not monitors:
-            raise GLib.Error("no monitor is on")
-        # The chosen monitor may be unplugged now. The main one comes first.
-        monitor = next((m for m in monitors if m.connector == self._settings.screen), monitors[0])
-        self._size = quality.fit(monitor.width, monitor.height, self._settings.quality, self._hello)
-        return monitor.connector
+        self._screen_cast.open(stream_ready, no_stream)
 
     def _send_frame(self, data, attempt, encoder):
         """Runs in the streaming thread."""
@@ -154,10 +168,15 @@ class CastSession:
         if self._pipeline and self._live:
             self._pipeline.request_key_frame()
 
-    def _stop_video(self):
+    def _stop_pipeline(self):
         if self._pipeline:
             self._pipeline.stop()
             self._pipeline = None
+        if self._screen_cast:
+            self._screen_cast.release()
+
+    def _stop_video(self):
+        self._stop_pipeline()
         if self._screen_cast:
             self._screen_cast.stop()
             self._screen_cast = None
@@ -187,24 +206,30 @@ class CastSession:
     # Otherwise the screen would turn off and lock, which ends the cast.
 
     def _keep_awake(self):
+        gnome, others = "org.gnome.SessionManager", "org.freedesktop.ScreenSaver"
         inhibit_idle = 8
-        args = GLib.Variant("(susu)", ("app.tvbeam", 0, "TV Beam", inhibit_idle))
-        self._inhibit_cookie = self._session_manager("Inhibit", args)
+        for name, args in (
+            (gnome, GLib.Variant("(susu)", ("app.tvbeam", 0, "TV Beam", inhibit_idle))),
+            (others, GLib.Variant("(ss)", ("TV Beam", "TV Beam"))),
+        ):
+            if cookie := self._power_call(name, "Inhibit", args):
+                undo = "Uninhibit" if name == gnome else "UnInhibit"
+                self._inhibited = (name, undo, GLib.Variant("(u)", cookie))
+                return
+        log.info("the screen may turn off while casting")
 
     def _allow_sleep(self):
-        if self._inhibit_cookie:
-            self._session_manager("Uninhibit", GLib.Variant("(u)", self._inhibit_cookie))
-            self._inhibit_cookie = None
+        if self._inhibited:
+            self._power_call(*self._inhibited)
+            self._inhibited = None
 
-    def _session_manager(self, method, args):
-        name = "org.gnome.SessionManager"
+    def _power_call(self, name, method, args):
+        path = "/" + name.replace(".", "/")
         flags = Gio.DBusCallFlags.NONE
         try:
-            return self._bus.call_sync(
-                name, "/org/gnome/SessionManager", name, method, args, None, flags, 2000, None
-            ).unpack()
+            return self._bus.call_sync(name, path, name, method, args, None, flags, 2000, None).unpack()
         except GLib.Error as e:
-            log.info("%s: %s", method, e.message)
+            log.debug("%s: %s", method, e.message)
             return None
 
     # End

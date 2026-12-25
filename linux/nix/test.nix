@@ -12,23 +12,7 @@ in
 {
   name = "tv-beam-desktop";
 
-  nodes.tv = {
-    networking.firewall.enable = false;
-    virtualisation.memorySize = 512;
-    systemd.services.fake-tv = {
-      wantedBy = [ "multi-user.target" ];
-      serviceConfig.ExecStart = "${pkgs.python3}/bin/python ${
-        pkgs.lib.fileset.toSource {
-          root = ../.;
-          fileset = pkgs.lib.fileset.unions [
-            ../tvbeam
-            ../tests
-          ];
-        }
-      }/tests/fake_tv.py Wohnzimmer /tmp/tv";
-    };
-    environment.systemPackages = [ pkgs.ffmpeg-headless ];
-  };
+  nodes.tv = import ./fake-tv.nix { name = "Wohnzimmer"; };
 
   nodes.pc =
     { lib, ... }:

@@ -1,6 +1,6 @@
 # Creating a release
 
-Releases are built by GitHub Actions (`.github/workflows/release.yml`). Each release contains two APKs, `TVBeam-Phone-x.y.z.apk` and `TVBeam-TV-x.y.z.apk`, plus the Windows app as installer `TVBeam-Windows-Setup-x.y.z.exe` and as portable single exe `TVBeam-Windows-Portable-x.y.z.exe`. The Linux app has no download: NixOS builds it from the tagged source (`flake.nix`).
+Releases are built by GitHub Actions (`.github/workflows/release.yml`). Each release contains two APKs, `TVBeam-Phone-x.y.z.apk` and `TVBeam-TV-x.y.z.apk`, plus the Windows app as installer `TVBeam-Windows-Setup-x.y.z.exe` and as portable single exe `TVBeam-Windows-Portable-x.y.z.exe`. The Linux app comes as `TVBeam-Linux-x.y.z.deb`. NixOS builds it from the tagged source (`flake.nix`).
 
 ## Steps
 
@@ -68,9 +68,12 @@ keyPassword=…
 
 ## Linux app
 
-`nix build` packages it and runs the unit tests. The *Build* workflow also casts a real GNOME desktop to a stand-in for the TV between two virtual machines (`linux/nix/test.nix`).
+`linux/deb/build.sh <directory>` builds the package for Ubuntu and Debian, `nix build` the one for NixOS, with the unit tests. The *Build* workflow tests both on real desktops:
 
-The app depends on GNOME's internals, so every GNOME version has to be tested before it is allowed. For a new NixOS release: change `nixpkgs` in `flake.nix`, run `nix flake update` and `nix build .#checks.x86_64-linux.desktop -L`, look at the screenshots in `result/`, then add the GNOME version to `shell-version` in `linux/extension/metadata.json`.
+- `linux/tests/gnome-session.sh` installs the `.deb` in fresh Ubuntu and Debian containers and casts from the quick settings menu of a headless GNOME.
+- `linux/nix/test.nix` (GNOME) and `linux/nix/kde-test.nix` (KDE Plasma) cast between two virtual machines.
+
+The app depends on GNOME's internals, so every GNOME version has to be tested before it is allowed. For a new version: add the Ubuntu release to the matrix in `.github/workflows/build.yml`, or change `nixpkgs` in `flake.nix` and run `nix flake update` and `nix build .#checks.x86_64-linux.desktop -L`. Look at the screenshots, then add the GNOME version to `shell-version` in `linux/extension/metadata.json`.
 
 ## Windows app
 

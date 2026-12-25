@@ -23,7 +23,7 @@
 - [Installation](#installation)
 - [Usage](#usage)
 - [Windows app](#windows-app)
-- [Linux app (NixOS)](#linux-app-nixos)
+- [Linux app](#linux-app)
 - [How it works](#how-it-works)
 - [Permissions & privacy](#permissions--privacy)
 - [Limitations](#limitations)
@@ -65,7 +65,7 @@
 
 - 📱 **Entire screen**: everything on your phone appears on the TV, including the home screen, apps, games and videos.
 - 💻 **Windows too**: the Windows app mirrors your PC (any monitor) to the same TV app, with sound, or turns the TV into an **extra screen** that extends your desktop. See [Windows app](#windows-app).
-- 🐧 **Linux too**: on NixOS with GNOME, you control TV Beam right from the **quick settings menu**. See [Linux app](#linux-app-nixos).
+- 🐧 **Linux too**: on Ubuntu, Debian and NixOS. GNOME users control TV Beam right from the **quick settings menu**, KDE Plasma users from a small window and the system tray. See [Linux app](#linux-app).
 - 🔊 **With sound, where you want it**: *Sound plays on* **TV** (the phone or PC stays silent), **Both**, or **Phone/PC** (only the picture goes to the TV).
 - 📡 **Local only**: phone and TV talk directly over your Wi-Fi. Nothing leaves your network.
 - ⚡ **Low latency**: hardware H.264 encoding at up to 60 fps and hardware decoding in low-latency mode. On a congested Wi-Fi, stale frames are dropped instead of building up delay.
@@ -86,7 +86,8 @@ Google TV only accepts screen mirroring from phones through Google Cast, and on 
 | `TVBeam-TV-x.y.z.apk` | your Google TV / Android TV | Android 8 or newer |
 | `TVBeam-Phone-x.y.z.apk` | your phone | Android 10 or newer |
 | `TVBeam-Windows-Setup-x.y.z.exe` | your PC (optional) | Windows 10/11, 64-bit |
-| `github:marvinramm/TV-Beam` ([flake](#linux-app-nixos)) | your NixOS PC (optional) | NixOS 26.11 with GNOME 51 |
+| `TVBeam-Linux-x.y.z.deb` | your Linux PC (optional) | Ubuntu 24.04 or newer, Debian 13, with [GNOME or KDE Plasma 6](#linux-app) |
+| `github:marvinramm/TV-Beam` ([flake](#nixos)) | your NixOS PC (optional) | NixOS 26.11 with GNOME 51 or Plasma 6 |
 
 The TV app also runs on Android tablets, so a tablet can be a receiver too.
 
@@ -146,22 +147,52 @@ How it works: [FFmpeg](https://ffmpeg.org) (included) captures the screen on the
 
 **Sharpest picture:** TV Beam sends the picture in exactly the TV's resolution (1920×1080 for a Full HD TV) so the TV doesn't scale it again. For text, a desktop resolution that is the TV's resolution or a multiple of it (e.g. 3840×2160 for a 1080p TV) gives the cleanest result; *Smooth* streams 720p on purpose.
 
-## Linux app (NixOS)
+## Linux app
 
-On NixOS, TV Beam lives in the **quick settings menu** of GNOME (top right corner). It mirrors your screen, with sound, to the same TV app, or turns the TV into an extra screen.
+TV Beam mirrors your Linux desktop, with sound, to the same TV app, or turns the TV into an extra screen. On GNOME you control it from the **quick settings menu** (top right corner). KDE Plasma and other Wayland desktops get a small **window and an icon in the system tray**.
 
 <p align="center">
   <img src="docs/screenshots/linux-menu.png" width="640" alt="TV Beam in the GNOME quick settings menu: a found TV with the settings for screen, quality and sound, and the same menu while casting">
 </p>
+<p align="center">
+  <img src="docs/screenshots/linux-kde.png" width="640" alt="TV Beam on KDE Plasma: the window with the TV in use and the settings, and the icon in the system tray">
+</p>
 
-**You need:** NixOS with flakes and **GNOME 51** (NixOS 26.11), and [TV Beam on the TV](#1-tv-app-once). It is tested with GNOME on Wayland. Other desktops like KDE Plasma don't work, because the app uses GNOME's own screen cast interface.
+| System | Desktop | Install |
+|---|---|---|
+| Ubuntu 24.04, 26.04, 26.10 | GNOME 46, 50, 51 | [`.deb` package](#ubuntu-and-debian) |
+| Debian 13 | GNOME 48 | [`.deb` package](#ubuntu-and-debian) |
+| Debian 13, Kubuntu 26.04, 26.10 | KDE Plasma 6 | [`.deb` package](#ubuntu-and-debian) |
+| NixOS 26.11 | GNOME 51 or Plasma 6 | [flake](#nixos) |
 
-### Install
+**You need** a Wayland session, which is the default on all of these, and [TV Beam on the TV](#1-tv-app-once). Desktops that only run on X11, like Cinnamon (Linux Mint) and Xfce, don't work. There is no package for Fedora, Arch and openSUSE yet.
+
+**What is tested:** every version runs automatically on GNOME on all systems in the table, and on KDE Plasma on NixOS, always in virtual machines or containers. The `.deb` on KDE Plasma and desktops like Sway and Hyprland use the same code, but have not been tested.
+
+### Ubuntu and Debian
+
+1. Download **`TVBeam-Linux-x.y.z.deb`** from [**Releases**](../../releases/latest).
+2. Install it in a terminal. This also installs what it needs:
+   ```bash
+   cd ~/Downloads
+   sudo apt install ./TVBeam-Linux-*.deb
+   ```
+3. **Log out and in again**, because GNOME only finds new extensions at login.
+4. If *TV Beam* is missing in the quick settings menu, switch the extension on once. This is needed if you already use other extensions:
+   ```bash
+   gnome-extensions enable tv-beam@marvinramm.github.io
+   ```
+
+On KDE Plasma, skip steps 3 and 4 and open **TV Beam** from the application launcher.
+
+**Update:** install the new `.deb` the same way, then log out and in again. **Remove:** `sudo apt remove tv-beam`.
+
+### NixOS
 
 1. Add TV Beam to the inputs of your `flake.nix`:
    ```nix
    inputs.tv-beam = {
-     url = "github:marvinramm/TV-Beam/v1.5.0";
+     url = "github:marvinramm/TV-Beam/v1.6.0";
      inputs.nixpkgs.follows = "nixpkgs"; # uses the packages you already have
    };
    ```
@@ -177,25 +208,28 @@ On NixOS, TV Beam lives in the **quick settings menu** of GNOME (top right corne
      };
    };
    ```
-3. Rebuild, for example with `sudo nixos-rebuild switch --flake .#my-pc`. Then **log out and in again**, because GNOME only finds new extensions at login.
-4. If *TV Beam* is missing in the menu, switch the extension on once:
-   ```bash
-   gnome-extensions enable tv-beam@marvinramm.github.io
-   ```
-   This is needed if you already use other extensions, because your own list then replaces the default one. If you manage that list with Home Manager, add the name there:
+3. Rebuild, for example with `sudo nixos-rebuild switch --flake .#my-pc`. Then **log out and in again**.
+4. If *TV Beam* is missing in the GNOME menu, switch it on as in step 4 above. If you manage your extensions with Home Manager, add the name there:
    ```nix
    dconf.settings."org/gnome/shell".enabled-extensions = [ "tv-beam@marvinramm.github.io" ];
    ```
 
-**Use the graphics card (recommended).** Without a VA-API driver the processor encodes the video, which works but needs more power. For Intel graphics since about 2014:
-```nix
-hardware.graphics.extraPackages = [ pkgs.intel-media-driver ];
-```
-AMD needs no extra package, NVIDIA needs its own driver. `tv-beam encoders` shows what is available, the best one first. If one doesn't work, TV Beam tries the next, down to the processor. Encoding on the graphics card is new and has not been tested on real hardware yet, so [reports](../../issues) are welcome.
-
 **Update:** put the new version into the URL in `flake.nix`, then run `nix flake update tv-beam` and rebuild.
 
-### Use
+### Use the graphics card
+
+Without a VA-API driver the processor encodes the video, which works but needs more power.
+
+- **Ubuntu and Debian:** the package recommends `va-driver-all`, which `apt` normally installs with it. There is nothing to do.
+- **NixOS with Intel graphics since about 2014:**
+  ```nix
+  hardware.graphics.extraPackages = [ pkgs.intel-media-driver ];
+  ```
+- AMD needs no extra package, NVIDIA needs its own driver.
+
+`tv-beam encoders` shows what is available, the best one first. If one doesn't work, TV Beam tries the next, down to the processor. Encoding on the graphics card has not been tested on real hardware yet, so [reports](../../issues) are welcome.
+
+### Use it on GNOME
 
 1. Open **TV Beam on the TV**.
 2. Open the quick settings menu at the top right and click the **arrow** next to *TV Beam*. Your TV appears within a few seconds. Click it.
@@ -204,9 +238,19 @@ AMD needs no extra package, NVIDIA needs its own driver. `tv-beam encoders` show
 
 From the second time on, one click on *TV Beam* itself is enough: it casts to the TV you used last.
 
-| Setting in the menu | Choices |
+### Use it on KDE Plasma and other desktops
+
+1. Open **TV Beam on the TV**, then **TV Beam** on the PC. Click your TV in the list, or enter its IP address.
+2. The first time, your desktop asks **which screen to share**. Pick one and allow it. TV Beam remembers the answer. To change it, click **Choose another screen…**.
+3. To stop, click **Stop streaming** in the window or in the menu of the tray icon.
+
+Closing the window leaves the icon in the system tray, where you can start and stop with two clicks. Switch on **Show in the system tray after login** to have it there all the time. *Quit* in its menu ends everything. Desktops without a system tray simply close the window, and casting goes on.
+
+### Settings
+
+| Setting | Choices |
 |---|---|
-| **Screen** | *Main screen*, one of your monitors, or *TV as an extra screen*: the TV becomes a second monitor in its own resolution. Arrange it under *Settings → Displays*. It disappears when you stop. |
+| **Screen** | *Main screen*, one of your monitors, or *TV as an extra screen*: the TV becomes a second monitor in its own resolution. Arrange it in the display settings. It disappears when you stop. |
 | **Picture quality** | *Smooth* (720p), *Balanced* (1080p) or *Maximum* (1440p) |
 | **Sound plays on** | *TV*: the PC is silent. *Both*: TV and PC. *PC*: only the picture goes to the TV. |
 
@@ -222,7 +266,7 @@ tv-beam status
 tv-beam set screen extra        # quality, sound and screen, see tv-beam set --help
 ```
 
-**How it works:** a small background service records the screen through GNOME and PipeWire and encodes it with GStreamer. D-Bus starts it when the menu needs it, and it quits after a minute without work. With *Sound plays on: TV*, the service adds a sound output named *TV Beam* and makes it the default while casting, then puts your old output back, also after a crash. No firewall port has to be opened.
+**How it works:** a small background service records the screen through PipeWire and encodes it with GStreamer. GNOME hands over the picture directly, other desktops through the desktop portal. D-Bus starts the service when it is needed, and it quits after a minute without work. With *Sound plays on: TV*, the service adds a sound output named *TV Beam* and makes it the default while casting, then puts your old output back, also after a crash. No firewall port has to be opened.
 
 ## How it works
 
@@ -270,7 +314,7 @@ TV Beam has **no analytics, no ads and no accounts**. The stream only goes to th
 - **Windows:** with *Sound plays on: TV* on Windows older than 10 version 2004, the speakers are only muted if the sound device mutes in hardware (otherwise the TV would go silent too); the sound then keeps playing on the PC.
 - The **TV app must be open** when you start mirroring.
 - When the phone's **screen turns off**, the picture freezes.
-- **Linux:** needs GNOME 51. Locking the screen ends the cast, because GNOME then stops every screen recording. While casting, the screen doesn't turn off by itself.
+- **Linux:** needs Wayland. When mirroring a monitor, moving pictures reach 60 frames per second on GNOME 49 and 51, but only about 40 to 60 on GNOME 46 to 48 and 50, because GNOME skips frames that come slightly early. The extra screen is not affected. On GNOME, locking the screen ends the cast, because GNOME then stops every screen recording. While casting, the screen doesn't turn off by itself.
 - **Windows:** copy-protected video in browsers (Netflix etc.) may also stay black, and the mouse pointer is captured as on screen.
 
 ## Troubleshooting
@@ -300,12 +344,12 @@ The installer isn't code-signed. Click *More info → Run anyway*. Compare the f
 **Windows: "No H.264 video encoder works on this PC"**
 Update the graphics driver. On Windows *N* editions, install the *Media Feature Pack* (Settings → Apps → Optional features).
 
-**Linux: *TV Beam* is not in the quick settings menu**
+**Linux: *TV Beam* is not in the quick settings menu (GNOME)**
 - Log out and in again after installing, then run `gnome-extensions enable tv-beam@marvinramm.github.io`.
 - `gnome-extensions info tv-beam@marvinramm.github.io` shows whether GNOME found the extension and whether it reports an error.
 
 **Linux: the picture stutters or the fan gets loud**
-Run `tv-beam encoders`. If it only lists *x264*, the processor does the work: install the VA-API driver (see [Install](#install)) or choose *Smooth*.
+Run `tv-beam encoders`. If it only lists *x264*, the processor does the work: install the VA-API driver (see [Use the graphics card](#use-the-graphics-card)) or choose *Smooth*.
 
 **Linux: something else fails**
 `journalctl --user -b -g tvbeam` shows what the service did, including the encoder it used. Please attach it when reporting a problem.
@@ -330,7 +374,7 @@ The app on the phone is copy-protected. See [Limitations](#limitations).
 
 All apps automatically use your system language. On **Android 13+** you can also pick a different language just for TV Beam: *Settings → Apps → TV Beam → Language*.
 
-**Adding a language:** copy `sender/src/main/res/values/strings.xml` and `receiver/src/main/res/values/strings.xml` to `values-<code>/strings.xml` (e.g. `values-fr`), translate the texts (keep placeholders like `%1$s` and `%1$d`), and add the code to `localeFilters` in both `build.gradle.kts` files. The Windows texts are in `windows/src/TvBeam.Core/Strings.cs`, the Linux texts in `linux/extension/strings.js`. Corrections to existing translations are very welcome.
+**Adding a language:** copy `sender/src/main/res/values/strings.xml` and `receiver/src/main/res/values/strings.xml` to `values-<code>/strings.xml` (e.g. `values-fr`), translate the texts (keep placeholders like `%1$s` and `%1$d`), and add the code to `localeFilters` in both `build.gradle.kts` files. The Windows texts are in `windows/src/TvBeam.Core/Strings.cs`, the Linux texts in `linux/extension/strings.json`. Corrections to existing translations are very welcome.
 
 ## Development
 
@@ -345,8 +389,10 @@ cd windows
 dotnet build                     # Windows app (also builds on Linux/macOS)
 dotnet test                      # protocol, discovery and an end-to-end stream through FFmpeg
 
-nix build                        # Linux app, with unit tests
+linux/deb/build.sh out           # Linux app for Ubuntu and Debian
+nix build                        # Linux app for NixOS, with unit tests
 nix build .#checks.x86_64-linux.desktop -L   # casts a real GNOME desktop between two virtual machines (needs KVM)
+nix build .#checks.x86_64-linux.kde -L       # the same with KDE Plasma
 ```
 
 Requirements: JDK 17+, Android SDK with platform 36; for Windows: .NET 10 SDK, and FFmpeg on the `PATH` (or `FFMPEG_PATH`) for the end-to-end tests; for Linux: Nix with flakes.
@@ -371,8 +417,8 @@ Requirements: JDK 17+, Android SDK with platform 36; for Windows: .NET 10 SDK, a
 | `windows/src/TvBeam.Core/` | Windows: protocol, FFmpeg pipeline, discovery, session (with tests in `windows/tests/`) |
 | `windows/src/TvBeam.Desktop/` | Windows: WPF user interface, monitor list, system sound |
 | `linux/extension/` | Linux: GNOME Shell extension with the quick settings menu |
-| `linux/tvbeam/` | Linux: background service and command line (`capture.py` screen, sound and encoders, `session.py` one cast, `service.py` D-Bus interface) |
-| `linux/nix/` | Linux: package, NixOS module and the desktop test |
+| `linux/tvbeam/` | Linux: background service, window and command line (`mutter.py` and `portal.py` record the screen, `capture.py` encodes, `session.py` one cast, `service.py` D-Bus interface, `window.py` and `tray.py` for desktops other than GNOME) |
+| `linux/deb/`, `linux/nix/` | Linux: packages, NixOS module and the desktop tests |
 | `res/values*/strings.xml` | UI texts per language |
 
 GitHub Actions builds and tests every push (artifacts **TVBeam-debug-apks** and **TVBeam-windows-screenshots**). Releases are created by the release workflow, see [docs/RELEASE.md](docs/RELEASE.md).
@@ -381,7 +427,7 @@ Changes are listed in the [CHANGELOG](CHANGELOG.md).
 
 ## License
 
-TV Beam is **source-available** under the [PolyForm Noncommercial License 1.0.0](LICENSE.md).
+TV Beam is **source-available** under the [PolyForm Noncommercial License 1.0.0](LICENSE.md). The only exception is the GNOME extension in [`linux/extension`](linux/extension), which is free software under the [GNU GPL 2.0 or later](linux/extension/LICENSE), like GNOME Shell itself.
 
 | | |
 |---|---|
@@ -396,4 +442,4 @@ Copyright © 2026 marvinramm
 
 The Windows downloads include [FFmpeg](https://ffmpeg.org) (LGPL) and uses NAudio and Zeroconf (MIT). See [windows/THIRD-PARTY-NOTICES.md](windows/THIRD-PARTY-NOTICES.md).
 
-*TV Beam is an independent project and is not affiliated with or endorsed by Google LLC, Samsung Electronics, Microsoft, the NixOS Foundation or the GNOME Foundation. "Google TV", "Android TV", "Google Cast", "Samsung", "Windows", "Linux", "NixOS" and "GNOME" are trademarks of their respective owners.*
+*TV Beam is an independent project and is not affiliated with or endorsed by Google LLC, Samsung Electronics, Microsoft, Canonical, Debian, the NixOS Foundation, the GNOME Foundation or KDE e.V.. "Google TV", "Android TV", "Google Cast", "Samsung", "Windows", "Linux", "Ubuntu", "Debian", "NixOS", "GNOME" and "KDE" are trademarks of their respective owners.*

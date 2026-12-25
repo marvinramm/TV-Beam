@@ -3,8 +3,10 @@
   stdenvNoCC,
   python3,
   gobject-introspection,
-  wrapGAppsNoGuiHook,
+  wrapGAppsHook4,
   glib,
+  gtk4,
+  libadwaita,
   gst_all_1,
   pipewire,
   util-linux,
@@ -22,16 +24,19 @@ stdenvNoCC.mkDerivation {
     fileset = lib.fileset.unions [
       ../tvbeam
       ../extension
+      ../data
       ../tests
     ];
   };
 
   nativeBuildInputs = [
-    wrapGAppsNoGuiHook
+    wrapGAppsHook4
     gobject-introspection
   ];
   buildInputs = [
     glib
+    gtk4
+    libadwaita
     pipewire # pipewiresrc
   ]
   ++ (with gst_all_1; [
@@ -56,6 +61,12 @@ stdenvNoCC.mkDerivation {
     find $out -name __pycache__ -prune -exec rm -r {} +
     ${python}/bin/python -m compileall -q $out/lib/tv-beam
 
+    cp extension/strings.json $out/lib/tv-beam/tvbeam/
+
+    install -Dm644 -t $out/share/applications data/app.tvbeam.Window.desktop
+    install -Dm644 -t $out/share/icons/hicolor/symbolic/apps data/*-symbolic.svg
+    install -Dm644 ${../../docs/icon.png} $out/share/icons/hicolor/256x256/apps/app.tvbeam.Window.png
+
     mkdir -p $out/share/dbus-1/services
     cat > $out/share/dbus-1/services/app.tvbeam.TvBeam.service <<EOF
     [D-BUS Service]
@@ -76,13 +87,16 @@ stdenvNoCC.mkDerivation {
   passthru.extensionUuid = uuid;
 
   meta = {
-    description = "Mirrors the GNOME desktop, with sound, to TV Beam on a Google TV";
+    description = "Mirrors the desktop, with sound, to TV Beam on a Google TV";
     homepage = "https://github.com/marvinramm/TV-Beam";
-    license = {
-      fullName = "PolyForm Noncommercial License 1.0.0";
-      url = "https://polyformproject.org/licenses/noncommercial/1.0.0";
-      free = false;
-    };
+    license = [
+      {
+        fullName = "PolyForm Noncommercial License 1.0.0";
+        url = "https://polyformproject.org/licenses/noncommercial/1.0.0";
+        free = false;
+      }
+      lib.licenses.gpl2Plus # the GNOME extension
+    ];
     platforms = lib.platforms.linux;
     mainProgram = "tv-beam";
   };

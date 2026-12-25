@@ -31,7 +31,7 @@ jobs:
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
           echo "Release $TAG"
-      # NixOS builds the Linux app from the tag, so these have to be right in the source.
+      # NixOS builds the Linux app from the tag, the package takes its version from there. So these have to be right in the source.
       - name: Check the version of the Linux app
         run: |
           V="${{ steps.v.outputs.version }}"
@@ -122,6 +122,12 @@ jobs:
       - uses: cachix/install-nix-action@v32
       - name: Build and unit tests
         run: nix build -L
+      - name: Package for Ubuntu and Debian
+        run: linux/deb/build.sh out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: out/*
 
   release:
     needs: [version, android, windows, linux]
@@ -137,7 +143,7 @@ jobs:
           merge-multiple: true
       - name: Checksums and release notes
         run: |
-          cd out && for f in *.apk *.exe; do sha256sum "$f" > "$f.sha256"; done && ls -la && cd ..
+          cd out && for f in *.apk *.exe *.deb; do sha256sum "$f" > "$f.sha256"; done && ls -la && cd ..
           # Use this version's CHANGELOG section as release notes
           awk -v v="$VERSION" '
             $0 ~ "^## \\[" v "\\]" {found=1; next}
@@ -157,5 +163,6 @@ jobs:
           files: |
             out/*.apk
             out/*.exe
+            out/*.deb
             out/*.tar.gz
             out/*.sha256

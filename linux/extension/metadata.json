@@ -3,6 +3,6 @@
   "name": "TV Beam",
   "description": "Mirror your screen, with sound, to TV Beam on your Google TV, right from the quick settings menu.",
   "url": "https://github.com/marvinramm/TV-Beam",
-  "shell-version": ["51"],
-  "version-name": "1.5.0"
+  "shell-version": ["46", "47", "48", "49", "50", "51"],
+  "version-name": "1.6.0"
 }
